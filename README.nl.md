@@ -381,10 +381,15 @@ De workflow *Tests* draait bij elke push en elke week:
 - **Live RBFA API**: voert elke query uit tegen rbfa.be, om wijzigingen aan de website op
   te vangen.
 
-Lokaal uitvoeren (Linux of macOS, Python 3.14 voor de nieuwste Home Assistant):
+De latest-job gebruikt [`pytest-homeassistant`](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant),
+het officiële testpakket van Home Assistant (2026.12 en nieuwer). De minimum-job gebruikt het
+communitypakket `pytest-homeassistant-custom-component`, het enige dat Home Assistant 2024.12
+nog dekt; `tests/compat.py` haalt de hulpmiddelen uit het pakket dat geïnstalleerd is.
+
+Lokaal uitvoeren (Linux of macOS; Home Assistant draait niet op Windows):
 
 ```bash
-pip install pytest-homeassistant-custom-component
+pip install pytest-homeassistant pytest-cov
 pytest
 python scripts/check_rbfa_api.py 378177
 ```

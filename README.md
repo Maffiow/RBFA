@@ -379,10 +379,15 @@ The *Tests* workflow runs on every push and weekly:
   warning or deprecation notice about the integration.
 - **Live RBFA API**: runs every query against rbfa.be, to catch changes on the website.
 
-Run them locally (Linux or macOS, Python 3.14 for the latest Home Assistant):
+The latest job uses [`pytest-homeassistant`](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant),
+the official test package of Home Assistant (2026.12 and newer). The minimum job uses the
+community package `pytest-homeassistant-custom-component`, the only one that covers
+Home Assistant 2024.12; `tests/compat.py` imports the helpers from whichever is installed.
+
+Run them locally (Linux or macOS; Home Assistant does not run on Windows):
 
 ```bash
-pip install pytest-homeassistant-custom-component
+pip install pytest-homeassistant pytest-cov
 pytest
 python scripts/check_rbfa_api.py 378177
 ```
