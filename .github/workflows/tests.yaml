@@ -30,7 +30,7 @@ jobs:
           # pins the Home Assistant release of the same version.
           - name: latest
             python: "3.14"
-            install: pytest-homeassistant
+            install: pytest-homeassistant pytest-cov
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
