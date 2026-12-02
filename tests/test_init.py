@@ -7,7 +7,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from .compat import MockConfigEntry
 
 from custom_components.rbfa.API import RbfaBlockedError, RbfaError
 from custom_components.rbfa.const import DOMAIN
@@ -290,6 +290,35 @@ async def test_alt_name_and_options_skip_requests(
         )
         is None
     )
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        (TEAM_ID, f"{TEAM_ID} - EENDRACHT MECHELEN A/D MAAS | U10 A"),
+        ("Tiziano zijn ploeg", "Tiziano zijn ploeg"),
+    ],
+)
+async def test_title_gets_team_name(
+    hass: HomeAssistant, mock_api, freezer, title, expected
+) -> None:
+    """Old entries titled with the bare team ID get the team name; renamed ones do not."""
+    freezer.move_to(NOW)
+    entry = _entry()
+    entry = MockConfigEntry(
+        domain=DOMAIN, title=title, unique_id=TEAM_ID, data=dict(entry.data)
+    )
+    await _setup(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.title == expected
+
+
+def test_entry_title_without_team_info() -> None:
+    from custom_components.rbfa.const import entry_title
+
+    assert entry_title(TEAM_ID, None) == TEAM_ID
+    assert entry_title(TEAM_ID, {"clubName": None, "name": None}) == TEAM_ID
+    assert entry_title(TEAM_ID, {"name": "U10 A"}) == f"{TEAM_ID} - U10 A"
 
 
 async def test_calendar_name_fallbacks(hass: HomeAssistant, mock_api, freezer) -> None:

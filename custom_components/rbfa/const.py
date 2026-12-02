@@ -105,6 +105,14 @@ REQUIRED = {
 }
 
 
+def entry_title(team_id: str, info: dict | None) -> str:
+    """Title of a config entry: the team ID followed by club and team name."""
+    if not info:
+        return team_id
+    name = " | ".join(part for part in (info.get("clubName"), info.get("name")) if part)
+    return f"{team_id} - {name}" if name else team_id
+
+
 def get_option(entry, key, default=None):
     """Return a setting from the entry options, falling back to its data."""
     if key in entry.options:

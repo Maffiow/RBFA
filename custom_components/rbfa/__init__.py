@@ -5,6 +5,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
+from .const import entry_title
 from .coordinator import MyCoordinator
 
 PLATFORMS = [Platform.CALENDAR, Platform.SENSOR]
@@ -18,6 +19,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: RbfaConfigEntry) -> bool
     await coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = coordinator
+
+    # Entries created before 1.2.5 are titled with the bare team ID. Add the
+    # team name, but leave a title the user changed alone.
+    if entry.title == coordinator.team:
+        title = entry_title(coordinator.team, (coordinator.data or {}).get("team"))
+        if title != entry.title:
+            hass.config_entries.async_update_entry(entry, title=title)
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True

@@ -7,7 +7,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from .compat import MockConfigEntry
 
 from custom_components.rbfa.API import RbfaBlockedError, RbfaError
 from custom_components.rbfa.const import DOMAIN
@@ -53,7 +53,7 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, mock_api) -> None:
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == TEAM_ID
+    assert result["title"] == f"{TEAM_ID} - EENDRACHT MECHELEN A/D MAAS | U10 A"
     assert result["data"]["team"] == TEAM_ID
     assert result["result"].unique_id == TEAM_ID
 

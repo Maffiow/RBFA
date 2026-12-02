@@ -21,6 +21,7 @@ from .const import (
     CONF_TEAM,
     DEFAULT_DURATION,
     DOMAIN,
+    entry_title,
     get_option,
 )
 
@@ -66,7 +67,9 @@ class RbfaConfigFlow(ConfigFlow, domain=DOMAIN):
                 if info is None:
                     errors[CONF_TEAM] = "invalid_team"
                 else:
-                    return self.async_create_entry(title=team, data=user_input)
+                    return self.async_create_entry(
+                        title=entry_title(team, info), data=user_input
+                    )
 
         schema = vol.Schema(
             {

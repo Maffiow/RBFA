@@ -8,7 +8,7 @@ import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from .compat import AiohttpClientMocker
 
 from custom_components.rbfa.API import RbfaApi, RbfaBlockedError, RbfaError
 from custom_components.rbfa.const import API_URL, QUERIES
