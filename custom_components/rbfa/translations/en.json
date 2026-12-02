@@ -1,67 +1,97 @@
 {
-   "config": {
-      "step": {
-         "user": {
-            "title": "RBFA",
-            "description": "Royal Belgian Football Association",
-            "data": {
-               "team": "Identity of the team",
-               "alt_name": "Alternative name",
-               "duration": "Match duration including the break",
-               "show_ranking": "Show results and ranking",
-               "show_referee": "Show referee"
-            }
-         }
+  "config": {
+    "step": {
+      "user": {
+        "title": "RBFA",
+        "description": "Royal Belgian Football Association",
+        "data": {
+          "team": "Identity of the team",
+          "alt_name": "Alternative name",
+          "duration": "Match duration including the break",
+          "show_ranking": "Show results and ranking",
+          "show_referee": "Show referee"
+        }
       },
-      "abort": {
-         "already_configured": "Team already added to configuration"
+      "reconfigure": {
+        "title": "Change team",
+        "description": "Team IDs change every season. Enter the new ID (now {team}): the number after 'ploeg' in the URL of the team page. Entities, dashboards and automations keep working.",
+        "data": {
+          "team": "Identity of the team"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Team already added to configuration",
+      "reconfigure_successful": "The team was changed."
+    },
+    "error": {
+      "blocked": "The RBFA website blocked the request. Try again later.",
+      "cannot_connect": "Could not connect to the RBFA website.",
+      "invalid_team": "Team not found. Use the number after 'ploeg' in the URL of the team page."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "hometeam": {
+        "name": "Home team"
       },
-      "error": {
-         "blocked": "The RBFA website blocked the request. Try again later.",
-         "cannot_connect": "Could not connect to the RBFA website.",
-         "invalid_team": "Team not found. Use the number after 'ploeg' in the URL of the team page."
+      "awayteam": {
+        "name": "Away team"
+      },
+      "location": {
+        "name": "Location"
+      },
+      "starttime": {
+        "name": "Start time"
+      },
+      "endtime": {
+        "name": "Finish time"
+      },
+      "series": {
+        "name": "Series"
+      },
+      "referee": {
+        "name": "Referee"
+      },
+      "matchid": {
+        "name": "Match ID"
       }
-   },
-   "entity": {
-      "sensor": {
-         "hometeam": {
-            "name": "Home team"
-         },
-         "awayteam": {
-            "name": "Away team"
-         },
-         "location": {
-            "name": "Location"
-         },
-         "starttime": {
-            "name": "Start time"
-         },
-         "endtime": {
-            "name": "Finish time"
-         },
-         "series": {
-            "name": "Series"
-         },
-         "referee": {
-            "name": "Referee"
-         },
-         "matchid": {
-            "name": "Match ID"
-         }
+    },
+    "calendar": {
+      "team": {
+        "name": "Calendar"
       }
-   },
-   "options": {
-      "step": {
-         "init": {
-            "title": "RBFA",
-            "description": "Royal Belgian Football Association",
-            "data": {
-               "alt_name": "Alternative name",
-               "duration": "Match duration including the break",
-               "show_ranking": "Show results and ranking",
-               "show_referee": "Show referee"
-            }
-         }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "RBFA",
+        "description": "Royal Belgian Football Association",
+        "data": {
+          "alt_name": "Alternative name",
+          "duration": "Match duration including the break",
+          "show_ranking": "Show results and ranking",
+          "show_referee": "Show referee"
+        }
       }
-   }
+    }
+  },
+  "exceptions": {
+    "blocked": {
+      "message": "The RBFA website is blocking requests from this IP address ({error}); it will be retried automatically."
+    },
+    "update_failed": {
+      "message": "Fetching data from RBFA failed: {error}"
+    },
+    "team_not_found": {
+      "message": "Team {team} not found on rbfa.be. Team IDs change every season: reconfigure the integration with the new ID from the URL of the team page."
+    }
+  },
+  "issues": {
+    "team_not_found": {
+      "title": "RBFA team {team} no longer exists",
+      "description": "RBFA no longer knows team {team} ({title}). Team IDs change every season.\n\nOpen **Settings → Devices & services → RBFA**, choose **Reconfigure** for this team and enter the new ID: the number after `ploeg` in the URL of the team page on rbfa.be. Entities, dashboards and automations keep working. This message disappears once the team is found again."
+    }
+  }
 }

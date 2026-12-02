@@ -1,49 +1,79 @@
 {
-   "config": {
-      "step": {
-         "user": {
-            "title": "RBFA",
-            "description": "Real Federação Belga de Futebol",
-            "data": {
-               "team": "Identidade da equipa"
-            }
-         }
+  "config": {
+    "step": {
+      "user": {
+        "title": "RBFA",
+        "description": "Real Federação Belga de Futebol",
+        "data": {
+          "team": "Identidade da equipa"
+        }
       },
-      "abort": {
-         "already_configured": "Equipa já adicionada à configuração"
+      "reconfigure": {
+        "title": "Mudar de equipa",
+        "description": "Os números das equipas mudam todas as épocas. Introduza o novo número (atualmente {team}): o número depois de 'ploeg' no URL da página da equipa. As entidades, painéis e automatizações continuam a funcionar.",
+        "data": {
+          "team": "Número da equipa"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Equipa já adicionada à configuração",
+      "reconfigure_successful": "A equipa foi alterada."
+    },
+    "error": {
+      "blocked": "O site da RBFA bloqueou o pedido. Tente novamente mais tarde.",
+      "cannot_connect": "Não foi possível ligar ao site da RBFA.",
+      "invalid_team": "Equipa não encontrada. Use o número após 'ploeg' no URL da página da equipa."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "hometeam": {
+        "name": "Equipa da casa"
       },
-      "error": {
-         "blocked": "O site da RBFA bloqueou o pedido. Tente novamente mais tarde.",
-         "cannot_connect": "Não foi possível ligar ao site da RBFA.",
-         "invalid_team": "Equipa não encontrada. Use o número após 'ploeg' no URL da página da equipa."
+      "awayteam": {
+        "name": "Equipa visitante"
+      },
+      "location": {
+        "name": "Localização"
+      },
+      "starttime": {
+        "name": "Hora de início"
+      },
+      "endtime": {
+        "name": "Hora de fim"
+      },
+      "series": {
+        "name": "Série"
+      },
+      "referee": {
+        "name": "Árbitro"
+      },
+      "matchid": {
+        "name": "ID do jogo"
       }
-   },
-   "entity": {
-      "sensor": {
-         "hometeam": {
-            "name": "Equipa da casa"
-         },
-         "awayteam": {
-            "name": "Equipa visitante"
-         },
-         "location": {
-            "name": "Localização"
-         },
-         "starttime": {
-            "name": "Hora de início"
-         },
-         "endtime": {
-            "name": "Hora de fim"
-         },
-         "series": {
-            "name": "Série"
-         },
-         "referee": {
-            "name": "Árbitro"
-         },
-         "matchid": {
-            "name": "ID do jogo"
-         }
+    },
+    "calendar": {
+      "team": {
+        "name": "Calendário"
       }
-   }
+    }
+  },
+  "exceptions": {
+    "blocked": {
+      "message": "O site da RBFA está a bloquear pedidos deste endereço IP ({error}); será tentado de novo automaticamente."
+    },
+    "update_failed": {
+      "message": "A obtenção de dados da RBFA falhou: {error}"
+    },
+    "team_not_found": {
+      "message": "Equipa {team} não encontrada em rbfa.be. Os números das equipas mudam todas as épocas: reconfigure a integração com o novo número do URL da página da equipa."
+    }
+  },
+  "issues": {
+    "team_not_found": {
+      "title": "A equipa RBFA {team} já não existe",
+      "description": "A RBFA já não conhece a equipa {team} ({title}). Os números das equipas mudam todas as épocas.\n\nAbra **Definições → Dispositivos e serviços → RBFA**, escolha **Reconfigurar** para esta equipa e introduza o novo número: o número depois de `ploeg` no URL da página da equipa em rbfa.be. As entidades, painéis e automatizações continuam a funcionar. Esta mensagem desaparece assim que a equipa for encontrada de novo."
+    }
+  }
 }

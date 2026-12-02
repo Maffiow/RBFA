@@ -1,0 +1,23 @@
+{
+  "entity": {
+    "calendar": {
+      "team": {
+        "default": "mdi:soccer"
+      }
+    },
+    "sensor": {
+      "location": {
+        "default": "mdi:soccer-field"
+      },
+      "series": {
+        "default": "mdi:table-row"
+      },
+      "referee": {
+        "default": "mdi:whistle"
+      },
+      "matchid": {
+        "default": "mdi:soccer"
+      }
+    }
+  }
+}

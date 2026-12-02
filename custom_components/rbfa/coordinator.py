@@ -7,12 +7,14 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .API import RbfaApi, RbfaBlockedError, RbfaError
 from .const import (
+    CONF_ALT_NAME,
     CONF_DURATION,
     CONF_SHOW_RANKING,
     CONF_SHOW_REFEREE,
@@ -59,6 +61,25 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # team id -> (fetched at, {"players": [...], "staff": [...]})
         self._squads: dict[str, tuple[datetime, dict[str, list[dict]]]] = {}
 
+    @property
+    def team_info(self) -> dict | None:
+        """Club and team as RBFA returns them, once fetched."""
+        return self._team_info
+
+    @property
+    def team_name(self) -> str:
+        """Name of the team's device: the alternative name, or "club | team"."""
+        alt_name = get_option(self.config_entry, CONF_ALT_NAME)
+        if alt_name:
+            return alt_name
+        info = self._team_info or {}
+        name = " | ".join(p for p in (info.get("clubName"), info.get("name")) if p)
+        return name or f"{DOMAIN} {self.team}"
+
+    @property
+    def _issue_id(self) -> str:
+        return f"team_not_found_{self.config_entry.entry_id}"
+
     async def _async_update_data(self) -> dict[str, Any]:
         entry = self.config_entry
         duration = int(get_option(entry, CONF_DURATION, DEFAULT_DURATION))
@@ -71,17 +92,38 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             calendar = await self.api.get_calendar(self.team)
         except RbfaBlockedError as err:
             raise UpdateFailed(
-                f"{err}. The RBFA website is blocking requests from this IP "
-                "address; it will be retried automatically"
+                translation_domain=DOMAIN,
+                translation_key="blocked",
+                translation_placeholders={"error": str(err)},
             ) from err
         except RbfaError as err:
-            raise UpdateFailed(str(err)) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
 
         if self._team_info is None and not calendar:
-            raise UpdateFailed(
-                f"Team {self.team} not found on rbfa.be. Team IDs change "
-                "every season, check the ID in the URL of the team page"
+            # Team IDs change every season; tell the user in Repairs how to
+            # move to the new one instead of only failing in the log.
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                self._issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key="team_not_found",
+                translation_placeholders={
+                    "team": self.team,
+                    "title": self.config_entry.title,
+                },
             )
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="team_not_found",
+                translation_placeholders={"team": self.team},
+            )
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
         calendar = calendar or []
 
         tz = dt_util.get_time_zone(TZ)

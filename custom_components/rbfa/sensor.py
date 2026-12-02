@@ -6,6 +6,7 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.config_entries import ConfigEntry
@@ -21,12 +22,12 @@ SENSORS = (
     SensorEntityDescription(
         key="starttime",
         translation_key="starttime",
-        device_class = SensorDeviceClass.TIMESTAMP,
+        device_class=SensorDeviceClass.TIMESTAMP,
     ),
     SensorEntityDescription(
         key="endtime",
         translation_key="endtime",
-        device_class = SensorDeviceClass.TIMESTAMP,
+        device_class=SensorDeviceClass.TIMESTAMP,
     ),
     SensorEntityDescription(
         key="hometeam",
@@ -39,22 +40,19 @@ SENSORS = (
     SensorEntityDescription(
         key="location",
         translation_key="location",
-        icon="mdi:soccer-field",
     ),
     SensorEntityDescription(
         key="series",
         translation_key="series",
-        icon="mdi:table-row",
     ),
     SensorEntityDescription(
         key="referee",
         translation_key="referee",
-        icon="mdi:whistle",
     ),
     SensorEntityDescription(
         key="matchid",
         translation_key="matchid",
-        icon="mdi:soccer",
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
 )
 

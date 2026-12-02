@@ -6,7 +6,10 @@ import logging
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.const import EntityCategory
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from .compat import MockConfigEntry
 
 from custom_components.rbfa.API import RbfaBlockedError, RbfaError
@@ -321,15 +324,89 @@ def test_entry_title_without_team_info() -> None:
     assert entry_title(TEAM_ID, {"name": "U10 A"}) == f"{TEAM_ID} - U10 A"
 
 
-async def test_calendar_name_fallbacks(hass: HomeAssistant, mock_api, freezer) -> None:
-    """Without an alternative name the calendar is named after club and team."""
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_device(hass: HomeAssistant, mock_api, freezer) -> None:
+    """Each team is a service device; the calendar takes its name."""
     freezer.move_to(NOW)
-    await _setup(hass)
-    calendar_id = _calendar(hass)
-    assert hass.states.get(calendar_id).attributes["friendly_name"] == (
-        "EENDRACHT MECHELEN A/D MAAS | U10 A"
+    entry = await _setup(hass)
+    device = dr.async_get(hass).async_get_device({(DOMAIN, entry.entry_id)})
+    assert device.name == "EENDRACHT MECHELEN A/D MAAS | U10 A"
+    assert device.manufacturer == "RBFA"
+    assert device.model == "U10 A"
+    assert device.entry_type is dr.DeviceEntryType.SERVICE
+    assert device.configuration_url == (
+        f"https://www.rbfa.be/nl/club/1932/ploeg/{TEAM_ID}/kalender"
     )
-    entity = hass.data["entity_components"]["calendar"].get_entity(calendar_id)
-    entity.coordinator.data = {**entity.coordinator.data, "team": None, "upcoming": None}
-    assert entity.name == f"{DOMAIN} {TEAM_ID}"
+    entities = er.async_entries_for_device(er.async_get(hass), device.id)
+    assert len(entities) == 17  # calendar + 8 sensors for the next and the last match
+
+    calendar = hass.states.get(_calendar(hass))
+    assert calendar.attributes["friendly_name"] == "EENDRACHT MECHELEN A/D MAAS | U10 A"
+    home = _state(hass, f"{DOMAIN}_upcoming_hometeam_{TEAM_ID}")
+    assert home.attributes["friendly_name"].startswith("EENDRACHT MECHELEN A/D MAAS | U10 A ")
+
+    matchid = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{DOMAIN}_upcoming_matchid_{TEAM_ID}"
+    )
+    assert er.async_get(hass).async_get(matchid).entity_category is EntityCategory.DIAGNOSTIC
+
+
+async def test_team_name_fallbacks(hass: HomeAssistant, mock_api, freezer) -> None:
+    """Without team info the device is named after the team ID."""
+    freezer.move_to(NOW)
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    assert coordinator.team_name == "EENDRACHT MECHELEN A/D MAAS | U10 A"
+    coordinator._team_info = None
+    assert coordinator.team_name == f"{DOMAIN} {TEAM_ID}"
+
+    entity = hass.data["entity_components"]["calendar"].get_entity(_calendar(hass))
+    coordinator.data = {**coordinator.data, "upcoming": None}
     assert entity.event is None
+
+
+async def test_repair_issue_for_unknown_team(hass: HomeAssistant, mock_api, freezer) -> None:
+    """An unknown team (a new season) raises a repair issue, which goes away once fixed."""
+    freezer.move_to(NOW)
+    mock_api["team"].return_value = None
+    mock_api["calendar"].return_value = []
+    entry = await _setup(hass)
+    issue_id = f"team_not_found_{entry.entry_id}"
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None
+    assert issue.translation_key == "team_not_found"
+    assert issue.translation_placeholders["team"] == TEAM_ID
+
+    mock_api["team"].return_value = load_fixture("team")
+    mock_api["calendar"].return_value = load_fixture("calendar")
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_diagnostics(hass: HomeAssistant, mock_api, freezer) -> None:
+    """Diagnostics hold the settings and data, without names of people."""
+    from custom_components.rbfa.diagnostics import async_get_config_entry_diagnostics
+
+    freezer.move_to(NOW)
+    detail = load_fixture("match_detail")
+    detail["officials"] = [{"firstName": "Piet", "lastName": "Fluit", "function": "referee"}]
+    mock_api["detail"].return_value = detail
+    entry = await _setup(hass)
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["entry"]["data"]["team"] == TEAM_ID
+    assert result["last_update_success"] is True
+    assert result["last_exception"] is None
+    upcoming = result["data"]["upcoming"]
+    assert upcoming["hometeam"] == "KFC Turnhout A 2"
+    assert upcoming["squads"] == "**REDACTED**"
+    assert upcoming["referee"] == "**REDACTED**"
+    assert "Fluit" not in str(result)
+
+    mock_api["calendar"].side_effect = RbfaError("HTTP 503")
+    await entry.runtime_data.async_refresh()
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["last_update_success"] is False
+    assert "HTTP 503" in result["last_exception"]

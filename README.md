@@ -27,6 +27,8 @@ youth teams.
 - [How and when data is refreshed](#how-and-when-data-is-refreshed)
 - [Youth series: no ranking, but fair play](#youth-series-no-ranking-but-fair-play)
 - [Example cards](#example-cards)
+- [Use cases](#use-cases)
+- [Known limitations](#known-limitations)
 - [Removing the integration](#removing-the-integration)
 - [Updates](#updates)
 - [Troubleshooting](#troubleshooting)
@@ -92,15 +94,22 @@ Copy `custom_components/rbfa` to `/config/custom_components/rbfa` and restart Ho
 | Show referee | Fetch the referee and create the referee sensors. |
 
 All settings except the team can be changed later via **Configure** on the integration.
-To follow several teams, add the integration once per team.
+To follow several teams, add the integration once per team. The integration is listed as
+`team ID - club | team`, e.g. `378177 - EENDRACHT MECHELEN A/D MAAS | U10 A`.
 
-> **Team IDs change every season.** If you get "Team … not found" in the log after the summer,
-> remove the integration and add it again with the new ID from rbfa.be.
+### A new season: change the team ID
+
+**Team IDs change every season.** When RBFA no longer knows the team, the integration shows a
+message under **Settings → Repairs**. Look up the new ID in the URL of the team page, then go to
+**Settings → Devices & services → RBFA**, open the menu (⋮) next to the team and choose
+**Reconfigure**. Enter the new ID: the entities keep their entity IDs, so dashboards and
+automations keep working.
 
 ## Entities
 
-Each configured team gets one calendar and two sets of sensors: one for the **upcoming** match
-and one for the **last** match.
+Each configured team is a **device** (a service, named like the calendar) with one calendar and
+two sets of sensors: one for the **upcoming** match and one for the **last** match. The device
+page links to the team on rbfa.be.
 
 | Entity | State | Notes |
 |---|---|---|
@@ -112,14 +121,17 @@ and one for the **last** match.
 | Location | Address of the ground, on three lines | Empty until RBFA publishes it. |
 | Series | Name of the series | Entity picture is the logo of the organiser. Carries the ranking and the squads. |
 | Referee | Name of the referee | Only when *Show referee* is on; `unknown` when none is assigned. |
-| Match ID | RBFA match ID | Handy for a link to `https://www.rbfa.be/nl/wedstrijd/<id>`. |
+| Match ID | RBFA match ID | Diagnostic entity. Handy for a link to `https://www.rbfa.be/nl/wedstrijd/<id>`. |
 
 Good to know:
 
 - **Sensors are disabled by default.** Enable the ones you need under
   **Settings → Devices & services → RBFA → entities**.
 - **Entity IDs follow your Home Assistant language.** In English you get `sensor.home_team`,
-  in Dutch `sensor.thuis`. The examples below use the Dutch IDs.
+  in Dutch `sensor.thuis`. The examples below use the Dutch IDs. Since 1.3.0 the sensors
+  belong to the team's device, so a team added from then on gets IDs that start with the
+  device name, like `sensor.eendracht_mechelen_a_d_maas_u10_a_thuis`; teams added earlier keep
+  their IDs. You can rename any entity ID in its settings.
 - **Two sets, one suffix.** Both sets share the same names, so Home Assistant gives the second
   one a `_2` suffix (`sensor.thuis` and `sensor.thuis_2`). Check the `tag` attribute to see
   which is which: `upcoming` or `lastmatch`.
@@ -302,6 +314,35 @@ actions:
 mode: single
 ```
 
+## Use cases
+
+- **Never miss a match**: show the next match on a dashboard, with the club logos, the
+  kick-off time and a link to the route to the ground (see the [example cards](#example-cards)).
+- **Plan the weekend**: the calendar puts every match in the Home Assistant calendar, next to
+  family calendars, and can be shown in any calendar card.
+- **Reminders**: a notification the evening before or an hour before kick-off, with the
+  address (see the [automation](#automation-reminder-before-the-match)).
+- **Follow the series**: the ranking and fair play standings of the series, and the squads of
+  the opponents, before the match.
+- **Several children, several teams**: add the integration once per team; each team is its own
+  device.
+
+## Known limitations
+
+- **No live scores.** RBFA publishes results after the match, often hours later; during the
+  match the score stays empty. Data is refreshed every 30 minutes.
+- **Youth series without a ranking.** RBFA publishes no ranking or scores for the youngest age
+  groups; see [Youth series](#youth-series-no-ranking-but-fair-play).
+- **The RBFA firewall.** The API sits behind a firewall that can block an IP address that sends
+  too many requests, or requests from data centers. The integration keeps its requests low and
+  retries on the next update; on a home connection this rarely happens.
+- **Team IDs change every season.** Change the ID with **Reconfigure**, see
+  [A new season](#a-new-season-change-the-team-id).
+- **An unofficial API.** RBFA does not document its API and changes its website from time to
+  time; a change can break the integration until an update follows (as in November 2026).
+  The integration is tested every week against the live API.
+- **Referee and location** are published by RBFA a few days before the match, sometimes later.
+
 ## Removing the integration
 
 This integration follows the standard removal of an integration; nothing is left behind
@@ -347,13 +388,17 @@ mode: single
 
 | Symptom | Cause and fix |
 |---|---|
-| *"Team … not found on rbfa.be"* | Team IDs change every season. Look up the new ID in the URL of the team page and add the integration again. |
+| *"Team … not found on rbfa.be"*, or a message under **Repairs** | Team IDs change every season. Look up the new ID in the URL of the team page and change it with **Reconfigure**, see [A new season](#a-new-season-change-the-team-id). |
 | *"request blocked by the RBFA firewall"* | The RBFA API sits behind a firewall that blocks requests that do not look like they come from the website. The integration sends browser-like requests and limits itself to a few calls per update; it retries automatically. Open an [issue](https://github.com/Maffiow/RBFA/issues) if it keeps happening. |
 | *"PersistedQueryNotFound"* or *"Cannot query field …"* | rbfa.be changed its website. Since 1.2.2 the integration no longer depends on the website's internal query IDs, which fixed the *PersistedQueryNotFound* errors of November 2026. Update to the latest version; if the error remains, open an [issue](https://github.com/Maffiow/RBFA/issues). |
 | Sensors are missing | They are disabled by default; enable them on the integration page. |
 | `position` looks alphabetical, `goals` is empty | That series has no published ranking or scores, see [Youth series](#youth-series-no-ranking-but-fair-play). |
 | `squads` or `ranking` is missing | *Show ranking* is off, or the first refresh after a restart is still running (squads take one request per team). |
 | Location or referee is empty | RBFA has not published it yet; it is picked up on a later update. |
+
+For a bug report, attach the diagnostics: **Settings → Devices & services → RBFA**, menu (⋮)
+next to the team → **Download diagnostics**. The file holds the settings and the data fetched
+from RBFA; the squads and the referee are left out, since those are names of people.
 
 Debug logging:
 

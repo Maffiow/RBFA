@@ -2,9 +2,9 @@
 # https://contributors.home-assistant.io/core/quality-scale/
 #
 # RBFA is a custom integration, so Home Assistant lists it as "custom" and
-# does not grade it. This file tracks the rules anyway: it is the checklist
-# for keeping the integration at Silver level, and the starting point if it
-# is ever contributed to core.
+# does not grade it. This file tracks the rules anyway: every Bronze, Silver
+# and Gold rule is done or exempt except brands, and it is the starting point
+# if the integration is ever contributed to core.
 rules:
   # Bronze
   action-setup:
@@ -64,8 +64,8 @@ rules:
   test-coverage: done
 
   # Gold
-  devices: todo
-  diagnostics: todo
+  devices: done
+  diagnostics: done
   discovery:
     status: exempt
     comment: A web service cannot be discovered on the network.
@@ -74,24 +74,24 @@ rules:
     comment: A web service cannot be discovered on the network.
   docs-data-update: done
   docs-examples: done
-  docs-known-limitations: todo
+  docs-known-limitations: done
   docs-supported-devices:
     status: exempt
     comment: The integration connects to a web service, not to devices.
   docs-supported-functions: done
   docs-troubleshooting: done
-  docs-use-cases: todo
+  docs-use-cases: done
   dynamic-devices:
     status: exempt
-    comment: One config entry follows one team; there are no devices to add later.
-  entity-category: todo
-  entity-device-class: todo
+    comment: One config entry is one team and one device; there are no devices to add later.
+  entity-category: done
+  entity-device-class: done
   entity-disabled-by-default: done
   entity-translations: done
-  exception-translations: todo
-  icon-translations: todo
-  reconfiguration-flow: todo
-  repair-issues: todo
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues: done
   stale-devices:
     status: exempt
     comment: One config entry follows one team; there are no devices that go stale.

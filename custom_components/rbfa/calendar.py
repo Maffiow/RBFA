@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_ALT_NAME, DOMAIN, get_option
+from .const import DOMAIN
 from .coordinator import MyCoordinator
 from .entity import RbfaEntity
 
@@ -22,7 +22,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the RBFA team calendar."""
-    async_add_entities([TeamCalendar(entry.runtime_data, entry)])
+    async_add_entities([TeamCalendar(entry.runtime_data)])
 
 
 def _to_event(item: dict) -> CalendarEvent:
@@ -39,23 +39,14 @@ def _to_event(item: dict) -> CalendarEvent:
 class TeamCalendar(RbfaEntity, CalendarEntity):
     """Calendar with all matches of a RBFA team."""
 
-    _attr_icon = "mdi:soccer"
+    # The calendar is the main feature of the team's device: it takes the
+    # device name (the alternative name, or "club | team").
+    _attr_name = None
+    _attr_translation_key = "team"
 
-    def __init__(self, coordinator: MyCoordinator, entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: MyCoordinator) -> None:
         super().__init__(coordinator)
-        self._entry = entry
         self._attr_unique_id = f"{DOMAIN}_calendar_{coordinator.team}"
-
-    @property
-    def name(self) -> str:
-        """Name of the team; the entity has no device, so this is the full name."""
-        alt_name = get_option(self._entry, CONF_ALT_NAME)
-        if alt_name:
-            return alt_name
-        team = (self.coordinator.data or {}).get("team")
-        if team:
-            return f"{team.get('clubName')} | {team.get('name')}"
-        return f"{DOMAIN} {self.coordinator.team}"
 
     @property
     def event(self) -> CalendarEvent | None:
