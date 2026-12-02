@@ -60,7 +60,7 @@ async def test_new_season_keeps_entity_ids(hass: HomeAssistant, mock_api, freeze
         e.unique_id: e.entity_id
         for e in er.async_entries_for_config_entry(registry, entry.entry_id)
     }
-    device = dr.async_get(hass).async_get_device({(DOMAIN, entry.entry_id)})
+    (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     assert entry.title == TITLE
 
     result = await _start(hass, entry)
@@ -82,7 +82,9 @@ async def test_new_season_keeps_entity_ids(hass: HomeAssistant, mock_api, freeze
         unique_id.replace(TEAM_ID, NEW_ID): entity_id
         for unique_id, entity_id in before.items()
     }
-    assert dr.async_get(hass).async_get_device({(DOMAIN, entry.entry_id)}).id == device.id
+    assert [d.id for d in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)] == [
+        device.id
+    ]
 
 
 async def test_same_team_and_own_title(hass: HomeAssistant, mock_api, freezer) -> None:

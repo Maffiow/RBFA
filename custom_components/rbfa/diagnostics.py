@@ -24,7 +24,8 @@ async def async_get_config_entry_diagnostics(
             "options": dict(entry.options),
         },
         "last_update_success": coordinator.last_update_success,
-        "last_exception": repr(coordinator.last_exception)
+        # str() gives the translated message, with the RBFA error in it.
+        "last_exception": str(coordinator.last_exception)
         if coordinator.last_exception
         else None,
         "data": async_redact_data(coordinator.data or {}, TO_REDACT),

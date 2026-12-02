@@ -329,7 +329,8 @@ async def test_device(hass: HomeAssistant, mock_api, freezer) -> None:
     """Each team is a service device; the calendar takes its name."""
     freezer.move_to(NOW)
     entry = await _setup(hass)
-    device = dr.async_get(hass).async_get_device({(DOMAIN, entry.entry_id)})
+    (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert (DOMAIN, entry.entry_id) in device.identifiers
     assert device.name == "EENDRACHT MECHELEN A/D MAAS | U10 A"
     assert device.manufacturer == "RBFA"
     assert device.model == "U10 A"
