@@ -4,7 +4,9 @@ from datetime import timedelta
 DOMAIN = "rbfa"
 TZ = "Europe/Brussels"
 
-API_URL = "https://datalake-prod2018.rbfa.be/graphql"
+# rbfa.be moved its GraphQL API from datalake-prod2018.rbfa.be (no longer in
+# DNS since December 2026) to the website's own origin.
+API_URL = "https://www.rbfa.be/graphql"
 
 # The RBFA API sits behind Akamai bot protection. Requests that do not look
 # like they come from the rbfa.be website get an HTML "Access Denied" page
@@ -19,7 +21,7 @@ API_HEADERS = {
     "Referer": "https://www.rbfa.be/",
     "Sec-Fetch-Dest": "empty",
     "Sec-Fetch-Mode": "cors",
-    "Sec-Fetch-Site": "same-site",
+    "Sec-Fetch-Site": "same-origin",
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
