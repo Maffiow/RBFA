@@ -185,6 +185,18 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except RbfaError as err:
             _LOGGER.debug("Series rankings of %s failed: %s", self.team, err)
             return
+        _LOGGER.debug(
+            "Series rankings of %s: %s",
+            self.team,
+            [
+                (
+                    s.get("id"),
+                    s.get("visibility"),
+                    [(r.get("type"), len(r.get("teams") or [])) for r in s.get("rankings") or []],
+                )
+                for s in (data or {}).get("rankings") or []
+            ],
+        )
         self._rankings = _parse_team_rankings(data)
 
     async def _add_coordinates(self, items: list[dict]) -> None:
@@ -431,20 +443,37 @@ RANKING_FIELDS = (
 )
 
 
+# Result fields RBFA hides in series without public standings (youth).
+RESULT_FIELDS = frozenset(
+    {
+        "points",
+        "matchesWon",
+        "matchesDrawn",
+        "matchesLost",
+        "goalsFor",
+        "goalsAgainst",
+        "goalDifference",
+    }
+)
+
+
 def _parse_team_rankings(data: dict | None) -> list[dict]:
-    """Keep the general ranking of each series that RBFA shows publicly."""
+    """The general ranking of each series, as far as RBFA shows it publicly.
+
+    Youth series have no public standings (showRanking is false) but do show
+    the fair play table; those are kept without their results.
+    """
     series_list = []
     for series in (data or {}).get("rankings") or []:
-        if not (series.get("visibility") or {}).get("showRanking", True):
+        visibility = series.get("visibility") or {}
+        show_ranking = visibility.get("showRanking") is not False
+        show_fairplay = visibility.get("showFairplay") is not False
+        if not (show_ranking or show_fairplay):
             continue
+        rankings = series.get("rankings") or []
         general = next(
-            (
-                r
-                for r in series.get("rankings") or []
-                if r.get("type") == "generalRanking"
-            ),
-            None,
-        )
+            (r for r in rankings if r.get("type") == "generalRanking"), None
+        ) or next((r for r in rankings if r.get("teams")), None)
         teams = (general or {}).get("teams") or []
         if not teams:
             continue
@@ -452,7 +481,15 @@ def _parse_team_rankings(data: dict | None) -> list[dict]:
             {
                 "seriesId": str(series.get("id")),
                 "name": series.get("name"),
-                "ranking": [{f: team.get(f) for f in RANKING_FIELDS} for team in teams],
+                "showRanking": show_ranking,
+                "showFairplay": show_fairplay,
+                "ranking": [
+                    {
+                        f: None if (f in RESULT_FIELDS and not show_ranking) else team.get(f)
+                        for f in RANKING_FIELDS
+                    }
+                    for team in teams
+                ],
             }
         )
     return series_list

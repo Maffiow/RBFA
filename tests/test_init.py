@@ -120,9 +120,9 @@ async def test_rankings_sensor(hass: HomeAssistant, mock_api, freezer) -> None:
     await _setup(hass)
     rankings = _state(hass, f"{DOMAIN}_rankings_{TEAM_ID}")
     # The hidden cup and the series without ranking are left out.
-    assert rankings.state == "1"
+    assert rankings.state == "2"
     assert rankings.attributes["baseid"] == TEAM_ID
-    (series,) = rankings.attributes["series"]
+    series, youth = rankings.attributes["series"]
     assert series["seriesId"] == "CHP_132623"
     assert series["name"] == "Fairplay"
     assert len(series["ranking"]) == 8
@@ -130,6 +130,16 @@ async def test_rankings_sensor(hass: HomeAssistant, mock_api, freezer) -> None:
     assert first["teamId"] == TEAM_ID
     assert {"points", "matchesWon", "goalDifference", "fairplayPercentage"} <= set(first)
     assert "__typename" not in first
+    assert series["showRanking"] is True
+
+    # A youth series without public standings keeps its fair play, not its results.
+    assert youth["seriesId"] == "CHP_YOUTH"
+    assert youth["showRanking"] is False
+    assert youth["showFairplay"] is True
+    assert youth["ranking"][0]["points"] is None
+    assert youth["ranking"][0]["goalDifference"] is None
+    assert youth["ranking"][0]["fairplayPercentage"] == 84
+    assert youth["ranking"][0]["name"]
 
 
 @pytest.mark.usefixtures("enable_all_entities")
@@ -142,7 +152,7 @@ async def test_rankings_keep_last_value_and_option_off(
     mock_api["team_rankings"].side_effect = RbfaError("HTTP 500")
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert _state(hass, f"{DOMAIN}_rankings_{TEAM_ID}").state == "1"
+    assert _state(hass, f"{DOMAIN}_rankings_{TEAM_ID}").state == "2"
 
     hass.config_entries.async_update_entry(entry, options={"show_ranking": False})
     await hass.async_block_till_done()

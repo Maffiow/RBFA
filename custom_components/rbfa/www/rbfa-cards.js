@@ -10,7 +10,7 @@
  *   entity: sensor.my_team_rankings
  */
 
-const VERSION = "1.4.0";
+const VERSION = "1.4.1";
 
 /* ------------------------------------------------------------------ themes */
 

@@ -121,7 +121,7 @@ QUERIES = {
     "GetTeamSeriesAndRankings": (
         "query GetTeamSeriesAndRankings($teamId: ID!, $language: Language!) {"
         " teamSeriesAndRankings(teamId: $teamId, language: $language) {"
-        " rankings { id name visibility { showRanking }"
+        " rankings { id name visibility { showRanking showFairplay }"
         " rankings { type teams {"
         " teamId name position clubId logo points matchesPlayed matchesWon"
         " matchesLost matchesDrawn goalsFor goalsAgainst goalDifference"

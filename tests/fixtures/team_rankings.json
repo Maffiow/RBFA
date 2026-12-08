@@ -4,7 +4,8 @@
    "id": "CHP_132623",
    "name": "Fairplay",
    "visibility": {
-    "showRanking": true
+    "showRanking": true,
+    "showFairplay": true
    },
    "rankings": [
     {
@@ -190,10 +191,77 @@
    ]
   },
   {
+   "id": "CHP_YOUTH",
+   "name": "U10 Najaar",
+   "visibility": {
+    "showRanking": false,
+    "showFairplay": true
+   },
+   "rankings": [
+    {
+     "type": "generalRanking",
+     "teams": [
+      {
+       "teamId": "378177",
+       "name": "E. Mechelen a/d Maas",
+       "position": 1,
+       "clubId": "1932",
+       "logo": "https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/img/logos/clubs/05384.jpg",
+       "points": 19,
+       "matchesPlayed": 8,
+       "fairplayPercentage": 84,
+       "matchesWon": 6,
+       "matchesDrawn": 1,
+       "matchesLost": 0,
+       "goalsFor": 20,
+       "goalsAgainst": 5,
+       "goalDifference": 15,
+       "__typename": "RankingTeam"
+      },
+      {
+       "teamId": "381554",
+       "name": "E. Termien",
+       "position": 2,
+       "clubId": "2572",
+       "logo": "https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/img/logos/clubs/07919.jpg",
+       "points": 16,
+       "matchesPlayed": 8,
+       "fairplayPercentage": 91,
+       "matchesWon": 5,
+       "matchesDrawn": 1,
+       "matchesLost": 1,
+       "goalsFor": 18,
+       "goalsAgainst": 7,
+       "goalDifference": 11,
+       "__typename": "RankingTeam"
+      },
+      {
+       "teamId": "360555",
+       "name": "Esperanza Pelt",
+       "position": 3,
+       "clubId": "1386",
+       "logo": "https://belgianfootball.s3.eu-central-1.amazonaws.com/s3fs-public/rbfa/img/logos/clubs/02529.jpg",
+       "points": 13,
+       "matchesPlayed": 9,
+       "fairplayPercentage": 95,
+       "matchesWon": 4,
+       "matchesDrawn": 1,
+       "matchesLost": 2,
+       "goalsFor": 16,
+       "goalsAgainst": 9,
+       "goalDifference": 7,
+       "__typename": "RankingTeam"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "CUP_1",
    "name": "Beker",
    "visibility": {
-    "showRanking": false
+    "showRanking": false,
+    "showFairplay": false
    },
    "rankings": [
     {
