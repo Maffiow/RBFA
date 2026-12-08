@@ -34,6 +34,7 @@ USER_INPUT = {
     "duration": 105,
     "show_ranking": True,
     "show_referee": True,
+    "show_coordinates": True,
 }
 
 
@@ -116,7 +117,8 @@ async def test_options_flow(hass: HomeAssistant) -> None:
     assert defaults["duration"] == 105
     assert defaults["show_ranking"] is True
 
-    new = {"alt_name": "U10 A", "duration": 60, "show_ranking": False, "show_referee": False}
+    new = {"alt_name": "U10 A", "duration": 60, "show_ranking": False, "show_referee": False,
+           "show_coordinates": False}
     result = await hass.config_entries.options.async_configure(result["flow_id"], new)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options == new

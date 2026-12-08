@@ -30,6 +30,13 @@ def _api(hass: HomeAssistant) -> RbfaApi:
         ("get_match_detail", "GetMatchDetail", "matchDetail", "match_detail", "matchId"),
         ("get_rankings", "GetSeriesRankings", "seriesRankings", "rankings", "seriesId"),
         ("get_team_members", "GetTeamMembers", "teamMembers", "team_members", "teamId"),
+        (
+            "get_team_rankings",
+            "GetTeamSeriesAndRankings",
+            "teamSeriesAndRankings",
+            "team_rankings",
+            "teamId",
+        ),
     ],
 )
 async def test_queries(

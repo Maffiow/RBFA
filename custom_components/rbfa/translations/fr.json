@@ -6,7 +6,11 @@
         "description": "Royal Belgian Football Association",
         "data": {
           "team": "Identité de l'équipe",
-          "duration": "Duur van de wedstrijd inclusief rust"
+          "duration": "Durée du match, mi-temps comprise",
+          "alt_name": "Nom alternatif",
+          "show_ranking": "Afficher résultats et classement",
+          "show_referee": "Afficher l'arbitre",
+          "show_coordinates": "Rechercher les coordonnées du terrain (OpenStreetMap)"
         }
       },
       "reconfigure": {
@@ -33,7 +37,11 @@
         "title": "RBFA",
         "description": "Royal Belgian Football Association",
         "data": {
-          "duration": "Duur van de wedstrijd inclusief rust"
+          "duration": "Durée du match, mi-temps comprise",
+          "alt_name": "Nom alternatif",
+          "show_ranking": "Afficher résultats et classement",
+          "show_referee": "Afficher l'arbitre",
+          "show_coordinates": "Rechercher les coordonnées du terrain (OpenStreetMap)"
         }
       }
     }
@@ -107,6 +115,12 @@
           },
           "id": {
             "name": "Team ID"
+          },
+          "latitude": {
+            "name": "Latitude"
+          },
+          "longitude": {
+            "name": "Longitude"
           }
         }
       },
@@ -180,6 +194,31 @@
           },
           "ranking": {
             "name": "Classement"
+          }
+        }
+      },
+      "state": {
+        "name": "Statut",
+        "state": {
+          "planned": "Prévu",
+          "finished": "Terminé",
+          "postponed": "Reporté",
+          "forfeitbyoneteam": "Forfait d'une équipe",
+          "forfeitnopassportsbyoneteam": "Forfait : équipe incomplète/absente",
+          "generalforfeit": "Forfait général"
+        }
+      },
+      "rankings": {
+        "name": "Classements",
+        "state_attributes": {
+          "series": {
+            "name": "Séries"
+          },
+          "field": {
+            "name": "Type de donnée"
+          },
+          "team": {
+            "name": "Équipe"
           }
         }
       }

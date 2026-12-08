@@ -17,6 +17,7 @@ from .API import RbfaApi, RbfaBlockedError, RbfaError
 from .const import (
     CONF_ALT_NAME,
     CONF_DURATION,
+    CONF_SHOW_COORDINATES,
     CONF_SHOW_RANKING,
     CONF_SHOW_REFEREE,
     CONF_TEAM,
@@ -79,6 +80,7 @@ class RbfaConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_DURATION, default=DEFAULT_DURATION): DURATION_SELECTOR,
                 vol.Required(CONF_SHOW_RANKING, default=True): bool,
                 vol.Required(CONF_SHOW_REFEREE, default=True): bool,
+                vol.Required(CONF_SHOW_COORDINATES, default=True): bool,
             }
         )
         return self.async_show_form(
@@ -182,6 +184,10 @@ class RbfaOptionsFlow(OptionsFlow):
                 ): bool,
                 vol.Required(
                     CONF_SHOW_REFEREE, default=get_option(entry, CONF_SHOW_REFEREE, True)
+                ): bool,
+                vol.Required(
+                    CONF_SHOW_COORDINATES,
+                    default=get_option(entry, CONF_SHOW_COORDINATES, True),
                 ): bool,
             }
         )

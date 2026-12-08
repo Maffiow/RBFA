@@ -52,6 +52,11 @@ async def main() -> int:
             print(f"GetSeriesRankings: {len((rankings or {}).get('rankings') or [])} ranking(s)")
             members = await api.get_team_members(TEAM)
             print(f"GetTeamMembers: {len(members['players'])} players")
+            team_rankings = await api.get_team_rankings(TEAM)
+            print(
+                "GetTeamSeriesAndRankings: "
+                f"{len((team_rankings or {}).get('rankings') or [])} series"
+            )
         except api_module.RbfaBlockedError as err:
             print(f"::warning::Blocked by the RBFA firewall, API not checked: {err}")
             return 0

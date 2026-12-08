@@ -5,6 +5,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
+from .cards import async_register_cards
 from .const import entry_title
 from .coordinator import MyCoordinator
 
@@ -15,6 +16,7 @@ type RbfaConfigEntry = ConfigEntry[MyCoordinator]
 
 async def async_setup_entry(hass: HomeAssistant, entry: RbfaConfigEntry) -> bool:
     """Set up RBFA from a config entry."""
+    await async_register_cards(hass)
     coordinator = MyCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
 

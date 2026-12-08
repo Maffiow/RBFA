@@ -38,11 +38,32 @@ MAX_DETAIL_FETCHES = 5
 # fetching them costs one request per team, so they are refreshed sparingly.
 SQUAD_REFRESH = timedelta(hours=12)
 
+# Match states RBFA reports (lower-cased), the options of the "state" sensor.
+MATCH_STATES = (
+    "planned",
+    "finished",
+    "postponed",
+    "forfeitbyoneteam",
+    "forfeitnopassportsbyoneteam",
+    "generalforfeit",
+)
+
+# Geocoding of match locations through OpenStreetMap Nominatim. Its usage
+# policy allows at most one request per second; we stay far below that, cache
+# every result permanently and retry failed addresses only after a day.
+GEOCODING_URL = "https://nominatim.openstreetmap.org/search"
+GEOCODING_INTERVAL = 16  # seconds between two lookups, across all teams
+GEOCODING_RETRY = 24 * 60 * 60  # seconds before retrying an unknown address
+GEOCODING_BACKOFF = 60 * 60  # seconds to pause all lookups after an error
+GEOCODING_ATTRIBUTION = "© OpenStreetMap contributors, ODbL"
+GEOCODING_STORE_VERSION = 1
+
 CONF_TEAM = "team"
 CONF_ALT_NAME = "alt_name"
 CONF_DURATION = "duration"
 CONF_SHOW_RANKING = "show_ranking"
 CONF_SHOW_REFEREE = "show_referee"
+CONF_SHOW_COORDINATES = "show_coordinates"
 
 DEFAULT_DURATION = 105
 
@@ -52,6 +73,7 @@ VARIABLES = {
     "GetMatchDetail": "matchId",
     "GetSeriesRankings": "seriesId",
     "GetTeamMembers": "teamId",
+    "GetTeamSeriesAndRankings": "teamId",
 }
 
 # Every operation is sent as a full query document. The rbfa.be website uses
@@ -96,6 +118,15 @@ QUERIES = {
         " players { lastName firstName statistics { numberOfMatches numberOfGoals } }"
         " staff { lastName firstName function } } }"
     ),
+    "GetTeamSeriesAndRankings": (
+        "query GetTeamSeriesAndRankings($teamId: ID!, $language: Language!) {"
+        " teamSeriesAndRankings(teamId: $teamId, language: $language) {"
+        " rankings { id name visibility { showRanking }"
+        " rankings { type teams {"
+        " teamId name position clubId logo points matchesPlayed matchesWon"
+        " matchesLost matchesDrawn goalsFor goalsAgainst goalDifference"
+        " fairplayPercentage } } } } }"
+    ),
 }
 
 REQUIRED = {
@@ -104,6 +135,7 @@ REQUIRED = {
     "GetMatchDetail": "matchDetail",
     "GetSeriesRankings": "seriesRankings",
     "GetTeamMembers": "teamMembers",
+    "GetTeamSeriesAndRankings": "teamSeriesAndRankings",
 }
 
 

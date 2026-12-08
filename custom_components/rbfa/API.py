@@ -106,3 +106,7 @@ class RbfaApi:
 
     async def get_team_members(self, team_id: str) -> dict | None:
         return await self._query("GetTeamMembers", team_id)
+
+    async def get_team_rankings(self, team_id: str) -> dict | None:
+        """Every series of a team, each with its rankings."""
+        return await self._query("GetTeamSeriesAndRankings", team_id)

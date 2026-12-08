@@ -5,7 +5,12 @@
         "title": "RBFA",
         "description": "Real Federação Belga de Futebol",
         "data": {
-          "team": "Identidade da equipa"
+          "team": "Identidade da equipa",
+          "alt_name": "Nome alternativo",
+          "duration": "Duração do jogo incluindo intervalo",
+          "show_ranking": "Mostrar resultados e classificação",
+          "show_referee": "Mostrar árbitro",
+          "show_coordinates": "Procurar coordenadas do local (OpenStreetMap)"
         }
       },
       "reconfigure": {
@@ -35,7 +40,15 @@
         "name": "Equipa visitante"
       },
       "location": {
-        "name": "Localização"
+        "name": "Localização",
+        "state_attributes": {
+          "latitude": {
+            "name": "Latitude"
+          },
+          "longitude": {
+            "name": "Longitude"
+          }
+        }
       },
       "starttime": {
         "name": "Hora de início"
@@ -44,13 +57,43 @@
         "name": "Hora de fim"
       },
       "series": {
-        "name": "Série"
+        "name": "Série",
+        "state_attributes": {
+          "id": {
+            "name": "ID da série"
+          }
+        }
       },
       "referee": {
         "name": "Árbitro"
       },
       "matchid": {
         "name": "ID do jogo"
+      },
+      "state": {
+        "name": "Estado",
+        "state": {
+          "planned": "Agendado",
+          "finished": "Terminado",
+          "postponed": "Adiado",
+          "forfeitbyoneteam": "Falta de comparência de uma equipa",
+          "forfeitnopassportsbyoneteam": "Falta de comparência: equipa incompleta/ausente",
+          "generalforfeit": "Falta de comparência geral"
+        }
+      },
+      "rankings": {
+        "name": "Classificações",
+        "state_attributes": {
+          "series": {
+            "name": "Séries"
+          },
+          "field": {
+            "name": "Tipo de dado"
+          },
+          "team": {
+            "name": "Equipa"
+          }
+        }
       }
     },
     "calendar": {
@@ -74,6 +117,21 @@
     "team_not_found": {
       "title": "A equipa RBFA {team} já não existe",
       "description": "A RBFA já não conhece a equipa {team} ({title}). Os números das equipas mudam todas as épocas.\n\nAbra **Definições → Dispositivos e serviços → RBFA**, escolha **Reconfigurar** para esta equipa e introduza o novo número: o número depois de `ploeg` no URL da página da equipa em rbfa.be. As entidades, painéis e automatizações continuam a funcionar. Esta mensagem desaparece assim que a equipa for encontrada de novo."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "RBFA",
+        "description": "Royal Belgian Football Association",
+        "data": {
+          "alt_name": "Nome alternativo",
+          "duration": "Duração do jogo incluindo intervalo",
+          "show_ranking": "Mostrar resultados e classificação",
+          "show_referee": "Mostrar árbitro",
+          "show_coordinates": "Procurar coordenadas do local (OpenStreetMap)"
+        }
+      }
     }
   }
 }

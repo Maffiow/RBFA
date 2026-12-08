@@ -16,11 +16,13 @@ from .API import RbfaApi, RbfaBlockedError, RbfaError
 from .const import (
     CONF_ALT_NAME,
     CONF_DURATION,
+    CONF_SHOW_COORDINATES,
     CONF_SHOW_RANKING,
     CONF_SHOW_REFEREE,
     CONF_TEAM,
     DEFAULT_DURATION,
     DOMAIN,
+    MATCH_STATES,
     MAX_DETAIL_FETCHES,
     REQUEST_DELAY,
     SQUAD_REFRESH,
@@ -28,6 +30,7 @@ from .const import (
     UPDATE_INTERVAL,
     get_option,
 )
+from .geocode import Geocoder
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +43,8 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         "upcoming":  match dict of the next match, or None,
         "lastmatch": match dict of the previous match, or None,
         "events":    list of calendar event dicts,
+        "rankings":  list of {"seriesId", "name", "ranking": [...]} for every
+                     series of the team (empty when rankings are off),
     }
     """
 
@@ -56,8 +61,10 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.team: str = str(entry.data[CONF_TEAM]).strip()
         self.api = RbfaApi(async_get_clientsession(hass), min_interval=REQUEST_DELAY)
         self._team_info: dict | None = None
-        # match id -> {"location": str | None, "referee": str | None}
+        # match id -> {"location", "referee", "geo_query": str | None}
         self._details: dict[str, dict[str, str | None]] = {}
+        # Rankings of every series of the team, kept when a refresh fails.
+        self._rankings: list[dict] = []
         # team id -> (fetched at, {"players": [...], "staff": [...]})
         self._squads: dict[str, tuple[datetime, dict[str, list[dict]]]] = {}
 
@@ -85,6 +92,7 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         duration = int(get_option(entry, CONF_DURATION, DEFAULT_DURATION))
         show_ranking = get_option(entry, CONF_SHOW_RANKING, True)
         show_referee = get_option(entry, CONF_SHOW_REFEREE, True)
+        show_coordinates = get_option(entry, CONF_SHOW_COORDINATES, True)
 
         try:
             if self._team_info is None:
@@ -155,15 +163,40 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else None
         )
 
+        current = [m for m in (upcoming, lastmatch) if m]
         if show_ranking:
-            await self._add_rankings([m for m in (upcoming, lastmatch) if m])
+            await self._add_rankings(current)
+            await self._update_team_rankings()
+        if show_coordinates:
+            await self._add_coordinates(current)
 
         return {
             "team": self._team_info,
             "upcoming": upcoming,
             "lastmatch": lastmatch,
             "events": [self._event(*m) for m in matches],
+            "rankings": self._rankings if show_ranking else [],
         }
+
+    async def _update_team_rankings(self) -> None:
+        """Rankings of every series the team plays in (league, cup, ...)."""
+        try:
+            data = await self.api.get_team_rankings(self.team)
+        except RbfaError as err:
+            _LOGGER.debug("Series rankings of %s failed: %s", self.team, err)
+            return
+        self._rankings = _parse_team_rankings(data)
+
+    async def _add_coordinates(self, items: list[dict]) -> None:
+        """Latitude/longitude of the match locations (OpenStreetMap)."""
+        geocoder = Geocoder.get(self.hass)
+        for match in items:
+            query = self._details.get(match["matchid"], {}).get("geo_query")
+            if not query:
+                continue
+            coordinates = await geocoder.async_resolve(query)
+            if coordinates:
+                match.update(coordinates)
 
     async def _update_details(
         self,
@@ -264,10 +297,14 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return {
             "matchid": item["id"],
             "team": self.team,
+            "state": _match_state(item.get("state")),
+            "latitude": None,
+            "longitude": None,
             "channel": item.get("channel") or "",
             "starttime": start,
             "endtime": end,
             "location": detail.get("location"),
+            "venue": detail.get("venue"),
             "referee": referee,
             "hometeam": home.get("name"),
             "hometeamid": home.get("id"),
@@ -315,11 +352,19 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
 def _parse_detail(detail: dict | None) -> dict[str, str | None]:
     if not detail:
-        return {"location": None, "referee": None}
+        return {"location": None, "referee": None, "geo_query": None, "venue": None}
 
     location = None
+    geo_query = None
+    venue = None
     loc = detail.get("location")
     if loc:
+        venue = (loc.get("name") or "").strip() or None
+        address = (loc.get("address") or "").strip()
+        city = (loc.get("city") or "").strip()
+        if address and city:
+            postal = (loc.get("postalCode") or "").strip()
+            geo_query = " ".join(f"{address}, {postal} {city}, Belgium".split())
         location = f"{loc.get('address')}\n{loc.get('postalCode')} {loc.get('city')}\nBelgium"
 
     referee = None
@@ -328,7 +373,18 @@ def _parse_detail(detail: dict | None) -> dict[str, str | None]:
             referee = f"{official.get('firstName')} {official.get('lastName')}"
             break
 
-    return {"location": location, "referee": referee}
+    return {
+        "location": location,
+        "referee": referee,
+        "geo_query": geo_query,
+        "venue": venue,
+    }
+
+
+def _match_state(state: str | None) -> str | None:
+    """RBFA match state as an option of the state sensor, or None if unknown."""
+    state = (state or "").lower()
+    return state if state in MATCH_STATES else None
 
 
 def _calendar_referee(item: dict) -> str | None:
@@ -354,6 +410,52 @@ def _parse_ranking(data: dict | None) -> list[dict]:
         }
         for t in rankings[0].get("teams") or []
     ]
+
+
+# Fields of a team in a ranking, as RBFA names them.
+RANKING_FIELDS = (
+    "teamId",
+    "name",
+    "position",
+    "clubId",
+    "logo",
+    "points",
+    "matchesPlayed",
+    "matchesWon",
+    "matchesDrawn",
+    "matchesLost",
+    "goalsFor",
+    "goalsAgainst",
+    "goalDifference",
+    "fairplayPercentage",
+)
+
+
+def _parse_team_rankings(data: dict | None) -> list[dict]:
+    """Keep the general ranking of each series that RBFA shows publicly."""
+    series_list = []
+    for series in (data or {}).get("rankings") or []:
+        if not (series.get("visibility") or {}).get("showRanking", True):
+            continue
+        general = next(
+            (
+                r
+                for r in series.get("rankings") or []
+                if r.get("type") == "generalRanking"
+            ),
+            None,
+        )
+        teams = (general or {}).get("teams") or []
+        if not teams:
+            continue
+        series_list.append(
+            {
+                "seriesId": str(series.get("id")),
+                "name": series.get("name"),
+                "ranking": [{f: team.get(f) for f in RANKING_FIELDS} for team in teams],
+            }
+        )
+    return series_list
 
 
 def _person_name(person: dict) -> str:

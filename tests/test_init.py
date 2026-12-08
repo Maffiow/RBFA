@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -13,9 +14,10 @@ from homeassistant.helpers import issue_registry as ir
 from .compat import MockConfigEntry
 
 from custom_components.rbfa.API import RbfaBlockedError, RbfaError
+from custom_components.rbfa.cards import async_register_cards
 from custom_components.rbfa.const import DOMAIN
 
-from .conftest import TEAM_ID, load_fixture
+from .conftest import COORDINATES, TEAM_ID, load_fixture
 
 # The fixtures hold the 2026-27 season; pin "now" to two days before the
 # KFC Turnhout - E. Mechelen a/d Maas match of 7 November 2026.
@@ -100,7 +102,108 @@ async def test_setup_and_sensors(
         "E. Mechelen a/d Maas A 2"
     )
 
+    # Every match sensor tells cards which match and field it shows.
+    assert away.attributes["baseid"] == TEAM_ID
+    assert away.attributes["tag"] == "upcoming"
+    assert away.attributes["field"] == "awayteam"
+    assert away.attributes["team"]
+    assert series.attributes["id"] == "FRN_889"
+    assert _state(hass, f"{DOMAIN}_upcoming_state_{TEAM_ID}").state == "planned"
+
     assert _integration_problems(caplog) == []
+
+
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_rankings_sensor(hass: HomeAssistant, mock_api, freezer) -> None:
+    """Every publicly ranked series of the team, with its general ranking."""
+    freezer.move_to(NOW)
+    await _setup(hass)
+    rankings = _state(hass, f"{DOMAIN}_rankings_{TEAM_ID}")
+    # The hidden cup and the series without ranking are left out.
+    assert rankings.state == "1"
+    assert rankings.attributes["baseid"] == TEAM_ID
+    (series,) = rankings.attributes["series"]
+    assert series["seriesId"] == "CHP_132623"
+    assert series["name"] == "Fairplay"
+    assert len(series["ranking"]) == 8
+    first = series["ranking"][0]
+    assert first["teamId"] == TEAM_ID
+    assert {"points", "matchesWon", "goalDifference", "fairplayPercentage"} <= set(first)
+    assert "__typename" not in first
+
+
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_rankings_keep_last_value_and_option_off(
+    hass: HomeAssistant, mock_api, freezer
+) -> None:
+    """A failed refresh keeps the rankings; without rankings there is no sensor."""
+    freezer.move_to(NOW)
+    entry = await _setup(hass)
+    mock_api["team_rankings"].side_effect = RbfaError("HTTP 500")
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, f"{DOMAIN}_rankings_{TEAM_ID}").state == "1"
+
+    hass.config_entries.async_update_entry(entry, options={"show_ranking": False})
+    await hass.async_block_till_done()
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{DOMAIN}_rankings_{TEAM_ID}"
+    )
+    state = hass.states.get(entity_id)
+    assert state is None or state.state == "unavailable"
+
+
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_unknown_match_state(hass: HomeAssistant, mock_api, freezer) -> None:
+    """A state RBFA adds later shows as unknown instead of breaking the sensor."""
+    freezer.move_to(NOW)
+    calendar = load_fixture("calendar")
+    for item in calendar:
+        item["state"] = "SomethingNew"
+    mock_api["calendar"].return_value = calendar
+    await _setup(hass)
+    assert _state(hass, f"{DOMAIN}_upcoming_state_{TEAM_ID}").state == "unknown"
+
+
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_location_coordinates(
+    hass: HomeAssistant, mock_api, mock_geocoder, freezer
+) -> None:
+    """The location sensor gets coordinates from OpenStreetMap, with credit."""
+    freezer.move_to(NOW)
+    await _setup(hass)
+    location = _state(hass, f"{DOMAIN}_upcoming_location_{TEAM_ID}")
+    assert location.attributes["latitude"] == COORDINATES["latitude"]
+    assert location.attributes["longitude"] == COORDINATES["longitude"]
+    assert "OpenStreetMap" in location.attributes["attribution"]
+    assert location.attributes["venue"] == "De Leemshoeve"
+    mock_geocoder.assert_any_call("Stwg. Op Merksplas 80, 2300 Turnhout, Belgium")
+
+
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_coordinates_option_off(
+    hass: HomeAssistant, mock_api, mock_geocoder, freezer
+) -> None:
+    """With coordinates switched off, no address leaves Home Assistant."""
+    freezer.move_to(NOW)
+    await _setup(hass, _entry(show_coordinates=False))
+    location = _state(hass, f"{DOMAIN}_upcoming_location_{TEAM_ID}")
+    assert "latitude" not in location.attributes
+    assert "attribution" not in location.attributes
+    mock_geocoder.assert_not_called()
+
+
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_unknown_coordinates(
+    hass: HomeAssistant, mock_api, mock_geocoder, freezer
+) -> None:
+    """An address OpenStreetMap does not know leaves the coordinates out."""
+    freezer.move_to(NOW)
+    mock_geocoder.return_value = None
+    await _setup(hass)
+    assert "latitude" not in _state(
+        hass, f"{DOMAIN}_upcoming_location_{TEAM_ID}"
+    ).attributes
 
 
 async def test_options_reload_and_unload(hass: HomeAssistant, mock_api, freezer) -> None:
@@ -286,6 +389,7 @@ async def test_alt_name_and_options_skip_requests(
     )
     assert hass.states.get(_calendar(hass)).attributes["friendly_name"] == "Tiziano"
     mock_api["rankings"].assert_not_called()
+    mock_api["team_rankings"].assert_not_called()
     mock_api["members"].assert_not_called()
     assert (
         er.async_get(hass).async_get_entity_id(
@@ -411,3 +515,23 @@ async def test_diagnostics(hass: HomeAssistant, mock_api, freezer) -> None:
     result = await async_get_config_entry_diagnostics(hass, entry)
     assert result["last_update_success"] is False
     assert "HTTP 503" in result["last_exception"]
+
+
+async def test_cards_are_served(hass: HomeAssistant, mock_api, freezer) -> None:
+    """With the frontend running, the cards are served and loaded once."""
+    frontend = pytest.importorskip("homeassistant.components.frontend")
+    freezer.move_to(NOW)
+    hass.config.components.add("frontend")
+    hass.http = MagicMock(async_register_static_paths=AsyncMock())
+    with patch.object(frontend, "add_extra_js_url") as add_js:
+        await _setup(hass)
+        # A second team (or a reload) does not register the cards again.
+        await async_register_cards(hass)
+
+    hass.http.async_register_static_paths.assert_awaited_once()
+    (config,) = hass.http.async_register_static_paths.call_args.args[0]
+    assert config.url_path == "/rbfa_static"
+    assert config.path.endswith("www")
+    add_js.assert_called_once()
+    assert add_js.call_args.args[1].startswith("/rbfa_static/rbfa-cards.js?v=")
+    hass.http = None

@@ -11,7 +11,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.config_entries import ConfigEntry
 
-from .const import CONF_SHOW_REFEREE, DOMAIN, get_option
+from .const import (
+    CONF_SHOW_RANKING,
+    CONF_SHOW_REFEREE,
+    DOMAIN,
+    GEOCODING_ATTRIBUTION,
+    MATCH_STATES,
+    get_option,
+)
 from .coordinator import MyCoordinator
 from .entity import RbfaEntity
 
@@ -50,6 +57,12 @@ SENSORS = (
         translation_key="referee",
     ),
     SensorEntityDescription(
+        key="state",
+        translation_key="state",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(MATCH_STATES),
+    ),
+    SensorEntityDescription(
         key="matchid",
         translation_key="matchid",
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -65,12 +78,15 @@ async def async_setup_entry(
     coordinator: MyCoordinator = entry.runtime_data
     show_referee = get_option(entry, CONF_SHOW_REFEREE, True)
 
-    async_add_entities(
+    entities: list[SensorEntity] = [
         RbfaSensor(coordinator, description, collection)
         for description in SENSORS
         if show_referee or description.key != "referee"
         for collection in ("upcoming", "lastmatch")
-    )
+    ]
+    if get_option(entry, CONF_SHOW_RANKING, True):
+        entities.append(RbfaRankingsSensor(coordinator))
+    async_add_entities(entities)
 
 
 class RbfaSensor(RbfaEntity, SensorEntity):
@@ -118,14 +134,43 @@ class RbfaSensor(RbfaEntity, SensorEntity):
         return None
 
     @property
+    def attribution(self) -> str | None:
+        """Credit OpenStreetMap when the location carries its coordinates."""
+        match = self._match
+        if (
+            self.entity_description.key == "location"
+            and match is not None
+            and match.get("latitude") is not None
+        ):
+            return GEOCODING_ATTRIBUTION
+        return None
+
+    @property
     def extra_state_attributes(self):
-        """Return attributes for sensor."""
-        attributes = {"baseid": self.team, "tag": self.collection}
+        """Return attributes for sensor.
+
+        baseid, tag and field identify the sensor, so cards can find the
+        other sensors of the same match without knowing entity IDs.
+        """
+        key = self.entity_description.key
+        attributes = {
+            "baseid": self.team,
+            "tag": self.collection,
+            "field": key,
+            "team": self.coordinator.team_name,
+        }
         match = self._match
         if match is None:
             return attributes
 
-        key = self.entity_description.key
+        if key == "location" and match.get("venue"):
+            attributes["venue"] = match["venue"]
+        if key == "location" and match.get("latitude") is not None:
+            attributes["latitude"] = match["latitude"]
+            attributes["longitude"] = match["longitude"]
+
+        if key == "series" and match.get("seriesid"):
+            attributes["id"] = match["seriesid"]
         if key in ("hometeam", "awayteam"):
             for field in ("id", "goals", "penalties", "position"):
                 value = match.get(f"{key}{field}")
@@ -138,3 +183,34 @@ class RbfaSensor(RbfaEntity, SensorEntity):
                 attributes["squads"] = match["squads"]
 
         return attributes
+
+
+class RbfaRankingsSensor(RbfaEntity, SensorEntity):
+    """Number of series the team plays in, with every ranking as attribute."""
+
+    _attr_translation_key = "rankings"
+    _attr_entity_registry_enabled_default = False
+    # Rankings change every match day; history of them is of little use.
+    _unrecorded_attributes = frozenset({"series"})
+
+    def __init__(self, coordinator: MyCoordinator) -> None:
+        super().__init__(coordinator)
+        self.team = coordinator.team
+        self._attr_unique_id = f"{DOMAIN}_rankings_{self.team}"
+
+    @property
+    def _series(self) -> list[dict]:
+        return (self.coordinator.data or {}).get("rankings") or []
+
+    @property
+    def native_value(self) -> int:
+        return len(self._series)
+
+    @property
+    def extra_state_attributes(self):
+        return {
+            "baseid": self.team,
+            "team": self.coordinator.team_name,
+            "field": "rankings",
+            "series": self._series,
+        }

@@ -17,6 +17,12 @@
       },
       "matchid": {
         "default": "mdi:soccer"
+      },
+      "state": {
+        "default": "mdi:list-status"
+      },
+      "rankings": {
+        "default": "mdi:format-list-numbered"
       }
     }
   }

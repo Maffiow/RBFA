@@ -9,7 +9,8 @@
           "alt_name": "Alternative name",
           "duration": "Match duration including the break",
           "show_ranking": "Show results and ranking",
-          "show_referee": "Show referee"
+          "show_referee": "Show referee",
+          "show_coordinates": "Look up coordinates of the location (OpenStreetMap)"
         }
       },
       "reconfigure": {
@@ -39,7 +40,15 @@
         "name": "Away team"
       },
       "location": {
-        "name": "Location"
+        "name": "Location",
+        "state_attributes": {
+          "latitude": {
+            "name": "Latitude"
+          },
+          "longitude": {
+            "name": "Longitude"
+          }
+        }
       },
       "starttime": {
         "name": "Start time"
@@ -48,13 +57,43 @@
         "name": "Finish time"
       },
       "series": {
-        "name": "Series"
+        "name": "Series",
+        "state_attributes": {
+          "id": {
+            "name": "Series ID"
+          }
+        }
       },
       "referee": {
         "name": "Referee"
       },
       "matchid": {
         "name": "Match ID"
+      },
+      "state": {
+        "name": "Status",
+        "state": {
+          "planned": "Planned",
+          "finished": "Finished",
+          "postponed": "Postponed",
+          "forfeitbyoneteam": "Forfeit by one team",
+          "forfeitnopassportsbyoneteam": "Forfeit: incomplete/absent team",
+          "generalforfeit": "General forfeit"
+        }
+      },
+      "rankings": {
+        "name": "Rankings",
+        "state_attributes": {
+          "series": {
+            "name": "Series"
+          },
+          "field": {
+            "name": "Data field"
+          },
+          "team": {
+            "name": "Team"
+          }
+        }
       }
     },
     "calendar": {
@@ -72,7 +111,8 @@
           "alt_name": "Alternative name",
           "duration": "Match duration including the break",
           "show_ranking": "Show results and ranking",
-          "show_referee": "Show referee"
+          "show_referee": "Show referee",
+          "show_coordinates": "Look up coordinates of the location (OpenStreetMap)"
         }
       }
     }

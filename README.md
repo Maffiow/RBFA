@@ -7,400 +7,291 @@
 
 **English** · [Nederlands](README.nl.md)
 
-Follow your Belgian football team in Home Assistant: the match calendar, the next and the
-previous match, the series with its ranking and fair play standings, and the squads of every
-team in the series. The data comes from the Royal Belgian Football Association
-([RBFA](https://www.rbfa.be/)) website, which serves
-[Voetbal Vlaanderen](https://www.voetbalvlaanderen.be/) and [ACFF](https://www.acff.be/).
+Follow your Belgian football team in Home Assistant: the next and the last match, the match
+calendar, and the standings of every series your team plays in. With two dashboard cards
+that are ready to use and can be dressed in your club colours.
 
-It works for every team that has a page on rbfa.be, from the first team down to the youngest
-youth teams.
+![RBFA cards](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-cards.png)
 
-## Contents
+It works for every team with a page on [rbfa.be](https://www.rbfa.be/) (Voetbal Vlaanderen
+and ACFF), from the first team down to the youngest youth teams. No account needed.
 
-- [What you get](#what-you-get)
-- [Requirements](#requirements)
 - [Installation](#installation)
-- [Configuration](#configuration)
-- [Entities](#entities)
-- [Attributes](#attributes)
-- [How and when data is refreshed](#how-and-when-data-is-refreshed)
-- [Youth series: no ranking, but fair play](#youth-series-no-ranking-but-fair-play)
-- [Example cards](#example-cards)
-- [Use cases](#use-cases)
-- [Known limitations](#known-limitations)
-- [Removing the integration](#removing-the-integration)
-- [Updates](#updates)
-- [Troubleshooting](#troubleshooting)
-- [Releasing a new version (maintainers)](#releasing-a-new-version-maintainers)
-
-## What you get
-
-| | |
-|---|---|
-| 📅 **Calendar** | Every match of the season as a calendar event, with location, series and (when published) the score. Usable in the calendar panel, in calendar cards and as an automation trigger. |
-| ⏭️ **Next match** | Start and end time, home and away team with club logo, location, series, referee and the RBFA match ID. |
-| ⏮️ **Previous match** | The same set of sensors for the last match, including goals and penalties when RBFA publishes them. |
-| 🏆 **Ranking** | The ranking of the series as an attribute: position, team, logo and matches played. |
-| 🤝 **Fair play** | The fair play percentage of every team in the series. |
-| 👥 **Squads** | Players (with matches played and goals) and staff (with their function) of *every* team in the series. |
-| 🧑‍⚖️ **Referee** | The referee of the match, when one is assigned. |
-
-Everything is read-only: the integration never changes anything on rbfa.be and needs no account.
-
-## Requirements
-
-- **Home Assistant 2024.12.0 or newer.** Older versions cannot open the integration's options
-  (*Configure*); HACS does not offer the integration on them.
-- Internet access from Home Assistant to `rbfa.be`.
-
-Every change is tested automatically on the minimum version (2024.12.0) and on the newest
-Home Assistant release, and the tests run again every week so a new Home Assistant release
-or a change on rbfa.be is noticed quickly. Version 1.2.2 was also verified on a live
-Home Assistant 2026.11.0 installation.
+- [Adding a team](#adding-a-team)
+- [The cards](#the-cards): [match card](#match-card) · [ranking card](#ranking-card) · [club colours](#club-colours)
+- [Automations](#automations)
+- [Entities and attributes](#entities-and-attributes)
+- [Good to know](#good-to-know) · [Troubleshooting](#troubleshooting) · [Development](#development)
 
 ## Installation
 
-### HACS (recommended)
+1. Click the button to open the repository in HACS, or add `https://github.com/Maffiow/RBFA`
+   as a custom repository of type **Integration** (HACS → ⋮ → **Custom repositories**).
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Maffiow&repository=RBFA&category=integration)
+   [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Maffiow&repository=RBFA&category=integration)
 
-Or manually:
+2. Click **Download**.
+3. Restart Home Assistant.
 
-1. In Home Assistant open **HACS** → menu (⋮) → **Custom repositories**.
-2. Repository: `https://github.com/Maffiow/RBFA`, type: **Integration** → **Add**.
-3. Search for **RBFA** in HACS, click **Download** and restart Home Assistant.
+Requires Home Assistant **2024.12** or newer. The cards come with the integration: there is
+no separate dashboard resource to add.
 
-> Already using another `rbfa` integration? Remove it in HACS first (or delete
-> `/config/custom_components/rbfa`), then install this one. Your existing configuration
-> and entity IDs are kept.
+## Adding a team
 
-### Manual
+1. Open the team page on rbfa.be and copy the number after `ploeg` in the URL.
+   For `https://www.rbfa.be/nl/club/1932/ploeg/378177/overzicht` that is **378177**.
+2. **Settings → Devices & services → Add integration → RBFA**, and enter the number.
 
-Copy `custom_components/rbfa` to `/config/custom_components/rbfa` and restart Home Assistant.
+   ![Configuration](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/config-dialog.png)
 
-## Configuration
+3. Open the team's device and **enable the sensors** you want (they are disabled by default).
+   For the cards, enable at least the sensors of the *upcoming* match and the *Rankings*
+   sensor.
 
-**Settings → Devices & services → Add integration → RBFA**
-
-![Configuration](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/config-dialog.png)
-
-| Field | Description |
+| Option | |
 |---|---|
-| Team | The number after `ploeg` in the URL of the team page. For `https://www.rbfa.be/nl/club/1932/ploeg/378177/overzicht` that is `378177`. |
-| Alternative name | Optional name for the calendar (default: `club \| team`, e.g. `EENDRACHT MECHELEN A/D MAAS \| U10 A`). |
-| Duration | Match duration in minutes including the break; used for the end time of calendar events and to decide when a match is over. |
-| Show ranking | Fetch the ranking, the fair play standings and the squads of the series. |
-| Show referee | Fetch the referee and create the referee sensors. |
+| Alternative name | Name of the device and calendar (default `club \| team`). |
+| Duration | Match length in minutes including the break; sets the end time. |
+| Show results and rankings | Fetch standings, fair play and squads. |
+| Show referee | Fetch the referee. |
+| Look up coordinates | Find the latitude and longitude of the ground via OpenStreetMap, for maps and route buttons. Off: no address leaves Home Assistant. |
 
-All settings except the team can be changed later via **Configure** on the integration.
-To follow several teams, add the integration once per team. The integration is listed as
-`team ID - club | team`, e.g. `378177 - EENDRACHT MECHELEN A/D MAAS | U10 A`.
+Everything except the team can be changed later under **Configure**. To follow several teams,
+add the integration once per team.
 
-### A new season: change the team ID
+> **New season, new number.** RBFA gives teams a new number every season. When the old one
+> stops working, a message appears under **Settings → Repairs**. Choose **Reconfigure** on the
+> integration and enter the new number: entity IDs stay the same, so dashboards and
+> automations keep working.
 
-**Team IDs change every season.** When RBFA no longer knows the team, the integration shows a
-message under **Settings → Repairs**. Look up the new ID in the URL of the team page, then go to
-**Settings → Devices & services → RBFA**, open the menu (⋮) next to the team and choose
-**Reconfigure**. Enter the new ID: the entities keep their entity IDs, so dashboards and
-automations keep working.
+## The cards
 
-## Entities
-
-Each configured team is a **device** (a service, named like the calendar) with one calendar and
-two sets of sensors: one for the **upcoming** match and one for the **last** match. The device
-page links to the team on rbfa.be.
-
-| Entity | State | Notes |
-|---|---|---|
-| Calendar | `on` while a match is being played | Named `club \| team` or your alternative name. Holds every match of the season. |
-| Start time | Kick-off (timestamp) | |
-| Finish time | Kick-off + duration (timestamp) | |
-| Home team | Team name | Entity picture is the club logo. |
-| Away team | Team name | Entity picture is the club logo. |
-| Location | Address of the ground, on three lines | Empty until RBFA publishes it. |
-| Series | Name of the series | Entity picture is the logo of the organiser. Carries the ranking and the squads. |
-| Referee | Name of the referee | Only when *Show referee* is on; `unknown` when none is assigned. |
-| Match ID | RBFA match ID | Diagnostic entity. Handy for a link to `https://www.rbfa.be/nl/wedstrijd/<id>`. |
-
-Good to know:
-
-- **Sensors are disabled by default.** Enable the ones you need under
-  **Settings → Devices & services → RBFA → entities**.
-- **Entity IDs follow your Home Assistant language.** In English you get `sensor.home_team`,
-  in Dutch `sensor.thuis`. The examples below use the Dutch IDs. Since 1.3.0 the sensors
-  belong to the team's device, so a team added from then on gets IDs that start with the
-  device name, like `sensor.eendracht_mechelen_a_d_maas_u10_a_thuis`; teams added earlier keep
-  their IDs. You can rename any entity ID in its settings.
-- **Two sets, one suffix.** Both sets share the same names, so Home Assistant gives the second
-  one a `_2` suffix (`sensor.thuis` and `sensor.thuis_2`). Check the `tag` attribute to see
-  which is which: `upcoming` or `lastmatch`.
-
-## Attributes
-
-Every sensor has:
-
-| Attribute | Meaning |
-|---|---|
-| `baseid` | The team ID you configured. |
-| `tag` | `upcoming` or `lastmatch`. |
-
-**Home team** and **Away team** add:
-
-| Attribute | Meaning |
-|---|---|
-| `id` | RBFA team ID of that team. |
-| `goals` | Goals scored, when the score is published. |
-| `penalties` | Penalties scored in a shoot-out, when applicable. |
-| `position` | Position in the ranking of the series. |
-| `entity_picture` | URL of the club logo. |
-
-**Series** adds:
-
-| Attribute | Meaning |
-|---|---|
-| `ranking` | List with one entry per team: `position`, `team`, `id`, `logo`, `matches` (played) and `fairplay` (percentage). |
-| `squads` | Players and staff per team, keyed by team ID (see below). Not stored in the recorder. |
-
-`squads` looks like this:
-
-```yaml
-"378177":
-  players:
-    - name: Jan Janssens
-      matches: 8        # matches played according to the match sheets
-      goals: 0
-  staff:
-    - name: Piet Peeters
-      function: T1      # T1, T2, Officiële Team Afgevaardigde, ...
-```
-
-> **Privacy.** Squads contain the names that RBFA publishes on the public team page, which
-> for youth teams are the names of children. The attribute is kept out of the recorder
-> database. Think twice before sharing screenshots or exposing it outside your home.
-
-## How and when data is refreshed
-
-- Everything is refreshed **every 30 minutes**.
-- Requests are spaced **one second apart**; the RBFA website blocks clients that fire bursts.
-- The location and referee of the next match are refreshed on every update. Other matches
-  are looked up once, a few per update, nearest first.
-- **Squads are refreshed at most every 12 hours**, one request per team in the series.
-- If RBFA is unreachable or blocks a request, the previous data is kept and the update is
-  retried on the next cycle.
-
-## Youth series: no ranking, but fair play
-
-For the youngest age groups (7 to 12 years in Flanders) the football federations
-**deliberately do not publish scores or a ranking**. RBFA still returns the list of teams,
-so for those series:
-
-- `position` is simply the order in which RBFA lists the teams, not a real standing;
-- `goals` stays empty;
-- `fairplay` *is* filled in. After each match the person filling in the match sheet rates
-  both teams on five points: players, supporters, coaches, team delegate and fair play
-  parent. Teams averaging over 80% receive a fair play certificate.
-  [More about the fair play standings](https://voetbalvlaanderensupport.zendesk.com/hc/nl/articles/15311010709917-Hoe-gaat-het-fairplayklassement-in-zijn-werk) (Dutch).
-
-In these series the team names from RBFA also end in a short code such as `A 2`, as in
-`E. Mechelen a/d Maas A 2`.
-
-## Example cards
-
-![Example](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/example-cards.png)
-
-All examples are [Markdown cards](https://www.home-assistant.io/dashboards/markdown/) and
-need no custom cards. Replace the entity IDs with the ones in your installation.
+Both cards appear in the card picker (**Add card → RBFA match / RBFA ranking**) with a
+visual editor. Everything below also works in YAML.
 
 ### Match card
 
-<img src="https://raw.githubusercontent.com/Maffiow/RBFA/main/images/match-card.png" alt="Match card" width="528">
+![Match card](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-match-card.png)
 
+```yaml
+type: custom:rbfa-match-card
+entity: sensor.my_team_start      # any match sensor of the team
 ```
-<table width="100%">
-<tr><th colspan=2>{{ states('sensor.reeks') }}</th></tr>
-<tr><th colspan=2>
-<a href="https://www.rbfa.be/nl/wedstrijd/{{ states('sensor.wedstrijd_id') }}">{{ as_timestamp(states('sensor.start')) | timestamp_custom('%d-%m-%y om %H:%M uur') }}</a>
-</th></tr>
-<tr>
-<td align="center"><img src="{{ state_attr('sensor.thuis', 'entity_picture') }}" width="64"></td>
-<td align="center"><img src="{{ state_attr('sensor.uit', 'entity_picture') }}" width="64"></td>
-</tr>
-<tr>
-<td align="center">{{ states('sensor.thuis') }}</td>
-<td align="center">{{ states('sensor.uit') }}</td>
-</tr>
-<tr><td align="center" colspan="2">{{ states('sensor.locatie') | replace("\n", ", ") }}</td></tr>
-<tr><td align="center" colspan="2">Scheidsrechter: {{ states('sensor.scheidsrechter') }}</td></tr>
-</table>
-```
+
+Before the match it shows the kick-off time with a countdown ("tomorrow", "in 3 hours",
+"live"); afterwards the score, penalties and a W/D/L badge for your team. Postponed and
+forfeited matches are marked. The chips open the route to the ground, show the referee and
+link to the match on rbfa.be.
+
+| Option | Default | |
+|---|---|---|
+| `entity` | | Any RBFA match sensor of the team. The card finds the other sensors itself. |
+| `tag` | from `entity` | `upcoming` or `lastmatch`. Two cards with the same entity show both matches. |
+| `title` | Next match | Header text. |
+| `theme` | `rbfa` | Club theme, see [club colours](#club-colours). |
+| `style` | `hero` | `hero` (stadium gradient), `glass` (for dark dashboards) or `ha` (your Home Assistant theme). |
+| `language` | your HA language | `nl`, `fr` or `en`. |
+| `maps` | `google` | Route via `google`, `apple`, `waze` or `osm`. |
+| `compact` | `false` | Smaller logos and text, for a phone or a side column. |
+| `show_countdown` | `true` | Countdown before kick-off. |
+| `show_position` | `true` | Position of both teams in the table. |
+| `show_series` | `true` | Series name in the header. |
+| `show_venue` | `true` | Name of the ground on the route chip. |
+| `show_route` | `true` | Route button. |
+| `show_referee` | `true` | Referee chip. |
+| `show_rbfa_link` | `true` | Link to the match on rbfa.be. |
+| `highlight_own_team` | `true` | Ring around your own team's logo. |
+| `show_header` | `true` | Header with icon and title. |
+| `radius` | 28 | Corner radius in pixels. |
 
 ### Ranking card
 
-<img src="https://raw.githubusercontent.com/Maffiow/RBFA/main/images/ranking-card.png" alt="Ranking" width="528">
-
-Uses the `ranking` attribute of the series sensor and the `baseid` attribute (your team ID)
-to print your own team in bold:
-
 ```yaml
-type: markdown
-title: Ranking
-content: >-
-  {% set sensor = "sensor.reeks" %}
-  **{{ states(sensor) }}**
-
-  {% for item in state_attr(sensor, "ranking") or [] %}
-  {{ item.position }}. {% if item.id == state_attr(sensor, "baseid") %}**{{ item.team }}**{% else %}{{ item.team }}{% endif %}
-  {% endfor %}
+type: custom:rbfa-ranking-card
+entity: sensor.my_team_rankings
 ```
 
-### Fair play card
+All series of the team as tabs (league, cup, autumn and spring rounds), your own team
+highlighted and the next opponent marked with a dot. In youth series, where RBFA publishes no
+standings, the card shows the teams and the **fair play** table instead.
 
-<img src="https://raw.githubusercontent.com/Maffiow/RBFA/main/images/fairplay-card.png" alt="Fair play" width="528">
+![Ranking card styles](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-ranking-styles.png)
 
-Sorts the teams of the series by fair play percentage:
+| Option | Default | |
+|---|---|---|
+| `entity` | | The *Rankings* sensor of the team. The *Series* sensor works too. |
+| `series_id` | all, as tabs | Show one series only, e.g. `CHP_132623`. |
+| `view` | `auto` | `standings`, `fairplay`, `both`, or `auto`: standings when there are points, otherwise both. |
+| `columns` | auto | Any of `played`, `won`, `drawn`, `lost`, `goals`, `diff`, `points`, `fairplay`. |
+| `max_rows` | 0 (all) | Show this many rows, centred on your own team. |
+| `highlight_own_team` | `true` | Highlight your own team. |
+| `highlight_next_opponent` | `true` | Mark the next opponent. |
+| `show_logos` | `true` | Club logos. |
+| `compact` | `false` | Narrow rows, fewer columns. |
+| `title`, `theme`, `style`, `language`, `show_header`, `radius` | | As on the match card. |
+
+On a narrow card, the won/drawn/lost and goals columns are hidden automatically.
+
+### Club colours
+
+![Themes](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-themes.png)
+
+Pick a theme: `rbfa` (blue), `red`, `claret`, `green`, `yellow` (yellow-black), `orange`,
+`purple`, `sky` or `black`. Or set your own colours, which override the theme:
 
 ```yaml
-type: markdown
-title: Fair play
-content: >-
-  {% set sensor = "sensor.reeks" %}
-  {% for item in (state_attr(sensor, "ranking") or [])
-     | selectattr("fairplay", "number")
-     | sort(attribute="fairplay", reverse=true) %}
-  {{ loop.index }}. {% if item.id == state_attr(sensor, "baseid") %}**{{ item.team }}**{% else %}{{ item.team }}{% endif %} — {{ item.fairplay }}% ({{ item.matches }} matches)
-  {% endfor %}
+type: custom:rbfa-match-card
+entity: sensor.my_team_start
+primary_color: "#c8102e"     # main club colour
+secondary_color: "#1a0508"   # dark background
+accent_color: "#ffd100"      # highlights: logo ring, countdown, own team
 ```
 
-### Squad card
+The visual editor has a colour picker for each of them.
 
-Lists the players and staff of your own team. Use another team ID instead of `baseid` to
-show an opponent, for example `state_attr('sensor.thuis', 'id')`.
+### Ideas
 
 ```yaml
-type: markdown
-title: Squad
-content: >-
-  {% set sensor = "sensor.reeks" %}
-  {% set squad = (state_attr(sensor, "squads") or {}).get(state_attr(sensor, "baseid"), {}) %}
-  **Players**
-
-  {% for p in (squad.players or []) | sort(attribute="matches", reverse=true) %}
-  - {{ p.name }} — {{ p.matches }} matches{% if p.goals %}, {{ p.goals }} goals{% endif %}
-
-  {% endfor %}
-  **Staff**
-
-  {% for s in squad.staff or [] %}
-  - {{ s.name }} ({{ s.function }})
-
-  {% endfor %}
+# Next and last match side by side, plus the standings
+type: grid
+columns: 2
+square: false
+cards:
+  - type: custom:rbfa-match-card
+    entity: sensor.my_team_start
+  - type: custom:rbfa-match-card
+    entity: sensor.my_team_start
+    tag: lastmatch
+    compact: true
+  - type: custom:rbfa-ranking-card
+    entity: sensor.my_team_rankings
+    max_rows: 5
 ```
 
-### Automation: reminder before the match
+- Only show the match card on match day with the card's *visibility* setting, or a
+  [conditional card](https://www.home-assistant.io/dashboards/conditional/) on the calendar.
+- One dashboard for several children: one match card per team, each in its own club colours.
+
+## Automations
+
+A reminder two hours before kick-off, with the address:
 
 ```yaml
 alias: Match reminder
 triggers:
   - trigger: calendar
     event: start
-    entity_id: calendar.rbfa_378177   # your RBFA calendar
+    entity_id: calendar.my_team   # the team's RBFA calendar
     offset: "-02:00:00"
 actions:
   - action: notify.notify
     data:
       title: "⚽ {{ trigger.calendar_event.summary }}"
       message: "Kick-off in 2 hours at {{ trigger.calendar_event.location | replace('\n', ', ') }}"
-mode: single
 ```
 
-## Use cases
-
-- **Never miss a match**: show the next match on a dashboard, with the club logos, the
-  kick-off time and a link to the route to the ground (see the [example cards](#example-cards)).
-- **Plan the weekend**: the calendar puts every match in the Home Assistant calendar, next to
-  family calendars, and can be shown in any calendar card.
-- **Reminders**: a notification the evening before or an hour before kick-off, with the
-  address (see the [automation](#automation-reminder-before-the-match)).
-- **Follow the series**: the ranking and fair play standings of the series, and the squads of
-  the opponents, before the match.
-- **Several children, several teams**: add the integration once per team; each team is its own
-  device.
-
-## Known limitations
-
-- **No live scores.** RBFA publishes results after the match, often hours later; during the
-  match the score stays empty. Data is refreshed every 30 minutes.
-- **Youth series without a ranking.** RBFA publishes no ranking or scores for the youngest age
-  groups; see [Youth series](#youth-series-no-ranking-but-fair-play).
-- **The RBFA firewall.** The API sits behind a firewall that can block an IP address that sends
-  too many requests, or requests from data centers. The integration keeps its requests low and
-  retries on the next update; on a home connection this rarely happens.
-- **Team IDs change every season.** Change the ID with **Reconfigure**, see
-  [A new season](#a-new-season-change-the-team-id).
-- **An unofficial API.** RBFA does not document its API and changes its website from time to
-  time; a change can break the integration until an update follows (as in November 2026).
-  The integration is tested every week against the live API.
-- **Referee and location** are published by RBFA a few days before the match, sometimes later.
-
-## Removing the integration
-
-This integration follows the standard removal of an integration; nothing is left behind
-on rbfa.be, since it uses no account.
-
-1. Go to **Settings → Devices & services** and open **RBFA**.
-2. Next to the team, open the menu (⋮) and choose **Delete**. Repeat this for every team.
-3. To remove the files as well, open **HACS** (or the **Marketplace**), find **RBFA**,
-   open the menu (⋮), choose **Remove** and restart Home Assistant.
-
-Dashboards, automations and scripts that use the RBFA entities show them as unavailable
-afterwards; remove or change those cards and automations yourself.
-
-## Updates
-
-New versions are published as [GitHub releases](https://github.com/Maffiow/RBFA/releases).
-HACS checks for them automatically and shows an update in **Settings → Updates**.
-
-### Install updates automatically
-
-HACS creates an update entity for the integration (e.g. `update.rbfa_update`). This automation
-installs new versions at night and restarts Home Assistant:
+The *Status* sensor makes it easy to warn when a match is postponed:
 
 ```yaml
-alias: Auto-update RBFA
 triggers:
-  - trigger: time
-    at: "04:00:00"
-conditions:
-  - condition: state
-    entity_id: update.rbfa_update
-    state: "on"
-actions:
-  - action: update.install
-    target:
-      entity_id: update.rbfa_update
-  - delay: "00:01:00"
-  - action: homeassistant.restart
-mode: single
+  - trigger: state
+    entity_id: sensor.my_team_status
+    to: postponed
 ```
+
+## Entities and attributes
+
+Each team is a device with a calendar, two sets of match sensors (**upcoming** and **last**
+match) and a *Rankings* sensor. Entity IDs follow your Home Assistant language and start with
+the device name, for example `sensor.eendracht_mechelen_a_d_maas_u10_a_home_team`.
+
+| Sensor | State | Extra attributes |
+|---|---|---|
+| Start, End | Kick-off and end time | |
+| Home team, Away team | Team name, club logo as picture | `id`, `goals`, `penalties`, `position` |
+| Location | Address on three lines | `venue`, `latitude`, `longitude` |
+| Series | Series name, organiser logo as picture | `id`, `ranking`, `squads` |
+| Status | `planned`, `finished`, `postponed`, `forfeitbyoneteam`, `forfeitnopassportsbyoneteam`, `generalforfeit` | |
+| Referee | Name | |
+| Match ID | RBFA match ID (diagnostic) | |
+| Rankings | Number of series | `series` |
+| Calendar | `on` during a match | every match of the season as an event |
+
+Every match sensor also has `baseid` (your team number), `tag` (`upcoming` or `lastmatch`),
+`field` (which sensor this is) and `team` (team name). The cards use these to find each other.
+
+<details>
+<summary>Structure of <code>series</code>, <code>ranking</code> and <code>squads</code></summary>
+
+`series` on the Rankings sensor, one entry per series:
+
+```yaml
+- seriesId: CHP_132623
+  name: U10 Gewestelijk
+  ranking:
+    - teamId: "378177"
+      name: E. Mechelen a/d Maas A 2
+      position: 1
+      clubId: "1932"
+      logo: https://...
+      points: 22                # null in youth series
+      matchesPlayed: 9
+      matchesWon: 7
+      matchesDrawn: 1
+      matchesLost: 1
+      goalsFor: 30
+      goalsAgainst: 8
+      goalDifference: 22
+      fairplayPercentage: 95
+```
+
+`ranking` on the Series sensor (kept for existing dashboards): `position`, `team`, `id`,
+`logo`, `matches` and `fairplay` per team.
+
+`squads` on the Series sensor, per team ID:
+
+```yaml
+"378177":
+  players:
+    - { name: Jan Janssens, matches: 8, goals: 0 }
+  staff:
+    - { name: Piet Peeters, function: T1 }
+```
+
+> **Privacy.** Squads hold the names RBFA publishes on the public team page; for youth teams
+> those are children. The attribute is kept out of the recorder. Think twice before sharing
+> screenshots of it.
+
+</details>
+
+## Good to know
+
+- **Refresh.** Every 30 minutes, with a second between requests (rbfa.be blocks bursts).
+  Squads at most every 12 hours. When rbfa.be is unreachable, the last data is kept.
+- **No live scores.** RBFA publishes results after the match, often hours later.
+- **Youth series.** For the youngest age groups the federations publish no scores and no
+  standings, on purpose. `position` is then just RBFA's order and `points` stays empty; the
+  fair play percentage *is* published.
+  [How fair play is scored](https://voetbalvlaanderensupport.zendesk.com/hc/nl/articles/15311010709917-Hoe-gaat-het-fairplayklassement-in-zijn-werk) (Dutch).
+- **Coordinates** come from [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  (© OpenStreetMap contributors, ODbL). Each address is looked up once and stored; lookups
+  are at least 16 seconds apart, so a new ground can take an update or two to appear.
+- **Referee and location** appear a few days before the match, sometimes later.
+- **Unofficial API.** rbfa.be does not document its API and changes it now and then; the
+  integration is tested against it every week.
 
 ## Troubleshooting
 
-| Symptom | Cause and fix |
+| Symptom | Fix |
 |---|---|
-| *"Team … not found on rbfa.be"*, or a message under **Repairs** | Team IDs change every season. Look up the new ID in the URL of the team page and change it with **Reconfigure**, see [A new season](#a-new-season-change-the-team-id). |
-| *"request blocked by the RBFA firewall"* | The RBFA API sits behind a firewall that blocks requests that do not look like they come from the website. The integration sends browser-like requests and limits itself to a few calls per update; it retries automatically. Open an [issue](https://github.com/Maffiow/RBFA/issues) if it keeps happening. |
-| *"PersistedQueryNotFound"* or *"Cannot query field …"* | rbfa.be changed its website. Since 1.2.2 the integration no longer depends on the website's internal query IDs, which fixed the *PersistedQueryNotFound* errors of November 2026. Update to the latest version; if the error remains, open an [issue](https://github.com/Maffiow/RBFA/issues). |
-| Sensors are missing | They are disabled by default; enable them on the integration page. |
-| `position` looks alphabetical, `goals` is empty | That series has no published ranking or scores, see [Youth series](#youth-series-no-ranking-but-fair-play). |
-| `squads` or `ranking` is missing | *Show ranking* is off, or the first refresh after a restart is still running (squads take one request per team). |
-| Location or referee is empty | RBFA has not published it yet; it is picked up on a later update. |
+| Card says *No RBFA sensors found* | Enable the team's sensors (they are disabled by default), at least those of the upcoming match. |
+| *Custom element doesn't exist: rbfa-…* | Restart Home Assistant after installing or updating, then reload the browser (on a phone: clear the app's cache). |
+| *Team … not found*, or a message under **Repairs** | New season: change the team number with **Reconfigure**. |
+| *Request blocked by the RBFA firewall* | rbfa.be blocked the request; the integration retries by itself. Open an [issue](https://github.com/Maffiow/RBFA/issues) if it lasts. |
+| Location, referee or coordinates empty | Not published yet, or not looked up yet; filled in on a later update. |
 
-For a bug report, attach the diagnostics: **Settings → Devices & services → RBFA**, menu (⋮)
-next to the team → **Download diagnostics**. The file holds the settings and the data fetched
-from RBFA; the squads and the referee are left out, since those are names of people.
-
-Debug logging:
+For a bug report, attach the diagnostics (**Settings → Devices & services → RBFA → ⋮ →
+Download diagnostics**; names of people are left out) and, if possible, a debug log:
 
 ```yaml
 logger:
@@ -408,37 +299,25 @@ logger:
     custom_components.rbfa: debug
 ```
 
-## Releasing a new version (maintainers)
+To remove the integration: delete each team under **Settings → Devices & services → RBFA**,
+then remove RBFA in HACS and restart.
 
-1. Change the code.
-2. Bump `version` in `custom_components/rbfa/manifest.json` (e.g. `1.2.0` → `1.2.1`).
-3. Push to `main`. The *Release* workflow creates tag `v1.2.1` and a GitHub release with
-   generated notes; HACS users then see the update.
+## Development
 
-### Tests
+- **Release:** bump `version` in `custom_components/rbfa/manifest.json` and push to `main`;
+  the *Release* workflow tags it and publishes a GitHub release, which HACS picks up.
+- **Tests** run on every push and weekly, on Home Assistant 2024.12 (minimum) and the latest
+  release, plus a check of every query against the live API:
 
-The *Tests* workflow runs on every push and weekly:
+  ```bash
+  pip install pytest-homeassistant pytest-cov
+  pytest
+  python scripts/check_rbfa_api.py 378177
+  ```
 
-- **Home Assistant 2024.12.0 (minimum)** and **latest**: sets the integration up in a real
-  Home Assistant instance with recorded RBFA responses (`tests/fixtures`), and fails on any
-  warning or deprecation notice about the integration.
-- **Live RBFA API**: runs every query against rbfa.be, to catch changes on the website.
-
-The latest job uses [`pytest-homeassistant`](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant),
-the official test package of Home Assistant (2026.12 and newer). The minimum job uses the
-community package `pytest-homeassistant-custom-component`, the only one that covers
-Home Assistant 2024.12; `tests/compat.py` imports the helpers from whichever is installed.
-
-Run them locally (Linux or macOS; Home Assistant does not run on Windows):
-
-```bash
-pip install pytest-homeassistant pytest-cov
-pytest
-python scripts/check_rbfa_api.py 378177
-```
-
-When raising the minimum version, update `homeassistant` in `hacs.json`, the minimum job in
-`.github/workflows/tests.yaml` and the [Requirements](#requirements) above.
+- **Cards** live in `custom_components/rbfa/www/rbfa-cards.js`, plain JavaScript without a
+  build step. The integration serves them at `/rbfa_static/rbfa-cards.js` and loads them on
+  every dashboard.
 
 ## License
 

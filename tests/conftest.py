@@ -53,6 +53,10 @@ def mock_api():
             f"{target}.get_team_members",
             AsyncMock(return_value=load_fixture("team_members")),
         ) as members,
+        patch(
+            f"{target}.get_team_rankings",
+            AsyncMock(return_value=load_fixture("team_rankings")),
+        ) as team_rankings,
     ):
         yield {
             "team": team,
@@ -60,4 +64,18 @@ def mock_api():
             "detail": detail,
             "rankings": rankings,
             "members": members,
+            "team_rankings": team_rankings,
         }
+
+
+COORDINATES = {"latitude": 51.3227, "longitude": 4.9447}
+
+
+@pytest.fixture(autouse=True)
+def mock_geocoder():
+    """Replace OpenStreetMap lookups with fixed coordinates (no network in tests)."""
+    with patch(
+        "custom_components.rbfa.geocode.Geocoder.async_resolve",
+        AsyncMock(return_value=dict(COORDINATES)),
+    ) as resolve:
+        yield resolve
