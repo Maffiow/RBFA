@@ -107,7 +107,7 @@ async def test_setup_and_sensors(
     assert away.attributes["tag"] == "upcoming"
     assert away.attributes["field"] == "awayteam"
     assert away.attributes["team"]
-    assert series.attributes["id"] == "FRN_889"
+    assert series.attributes["id"] == "CHP_132623"
     assert _state(hass, f"{DOMAIN}_upcoming_state_{TEAM_ID}").state == "planned"
 
     assert _integration_problems(caplog) == []
@@ -443,7 +443,7 @@ async def test_device(hass: HomeAssistant, mock_api, freezer) -> None:
         f"https://www.rbfa.be/nl/club/1932/ploeg/{TEAM_ID}/kalender"
     )
     entities = er.async_entries_for_device(er.async_get(hass), device.id)
-    assert len(entities) == 17  # calendar + 8 sensors for the next and the last match
+    assert len(entities) == 20  # calendar, 9 sensors for the next and the last match, rankings
 
     calendar = hass.states.get(_calendar(hass))
     assert calendar.attributes["friendly_name"] == "EENDRACHT MECHELEN A/D MAAS | U10 A"
@@ -522,16 +522,30 @@ async def test_cards_are_served(hass: HomeAssistant, mock_api, freezer) -> None:
     frontend = pytest.importorskip("homeassistant.components.frontend")
     freezer.move_to(NOW)
     hass.config.components.add("frontend")
-    hass.http = MagicMock(async_register_static_paths=AsyncMock())
-    with patch.object(frontend, "add_extra_js_url") as add_js:
+    with (
+        patch.object(hass, "http", MagicMock()),
+        patch(
+            "custom_components.rbfa.cards._async_register_static_paths", AsyncMock()
+        ) as register,
+        patch.object(frontend, "add_extra_js_url") as add_js,
+    ):
         await _setup(hass)
         # A second team (or a reload) does not register the cards again.
         await async_register_cards(hass)
 
-    hass.http.async_register_static_paths.assert_awaited_once()
-    (config,) = hass.http.async_register_static_paths.call_args.args[0]
+    register.assert_awaited_once()
+    (config,) = register.call_args.args[1]
     assert config.url_path == "/rbfa_static"
     assert config.path.endswith("www")
     add_js.assert_called_once()
     assert add_js.call_args.args[1].startswith("/rbfa_static/rbfa-cards.js?v=")
-    hass.http = None
+
+
+async def test_static_paths_go_to_http() -> None:
+    """The static path helper hands the paths to the http integration."""
+    from custom_components.rbfa.cards import _async_register_static_paths
+
+    hass = MagicMock()
+    hass.http.async_register_static_paths = AsyncMock()
+    await _async_register_static_paths(hass, ["config"])
+    hass.http.async_register_static_paths.assert_awaited_once_with(["config"])

@@ -30,10 +30,14 @@ async def async_register_cards(hass: HomeAssistant) -> None:
     from homeassistant.components.frontend import add_extra_js_url
     from homeassistant.components.http import StaticPathConfig
 
-    await hass.http.async_register_static_paths(
-        [StaticPathConfig(URL_BASE, str(Path(__file__).parent / "www"), False)]
+    await _async_register_static_paths(
+        hass, [StaticPathConfig(URL_BASE, str(Path(__file__).parent / "www"), False)]
     )
     # The version in the URL makes browsers fetch the cards again after an update.
     version = (await async_get_integration(hass, DOMAIN)).version
     add_extra_js_url(hass, f"{URL_BASE}/{CARDS_FILE}?v={version}")
     _LOGGER.debug("RBFA cards registered at %s/%s", URL_BASE, CARDS_FILE)
+
+
+async def _async_register_static_paths(hass: HomeAssistant, configs: list) -> None:
+    await hass.http.async_register_static_paths(configs)
