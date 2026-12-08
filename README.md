@@ -123,7 +123,7 @@ standings, the card shows the teams and the **fair play** table instead.
 | `series_id` | all, as tabs | Show one series only, e.g. `CHP_132623`. |
 | `view` | `auto` | `standings`, `fairplay`, `both`, or `auto`: standings when there are points, otherwise both. |
 | `columns` | auto | Any of `played`, `won`, `drawn`, `lost`, `goals`, `diff`, `points`, `fairplay`. |
-| `max_rows` | 0 (all) | Show this many rows, centred on your own team. |
+| `max_rows` | 0 (all) | Show this many standings rows, centred on your own team. |
 | `highlight_own_team` | `true` | Highlight your own team. |
 | `highlight_next_opponent` | `true` | Mark the next opponent. |
 | `show_logos` | `true` | Club logos. |
@@ -131,6 +131,27 @@ standings, the card shows the teams and the **fair play** table instead.
 | `title`, `theme`, `style`, `language`, `show_header`, `radius` | | As on the match card. |
 
 On a narrow card, the won/drawn/lost and goals columns are hidden automatically.
+
+The fair play table has its own options, so it stays complete when you shorten the standings:
+
+| Option | Default | |
+|---|---|---|
+| `fairplay_rows` | 0 (all) | Show this many fair play rows, centred on your own team. |
+| `fairplay_sort` | `percentage` | `percentage`, `position` (official order) or `name`. |
+| `fairplay_good` | 90 | Green from this percentage. |
+| `fairplay_ok` | 80 | Orange from this percentage, red below. |
+| `fairplay_bar` | `true` | Show the bar; without it, the percentage is coloured instead. |
+| `fairplay_logos` | `false` | Club logos in the fair play rows. |
+| `fairplay_played` | `false` | Matches played. |
+
+```yaml
+# Youth team: only the fair play table, with logos
+type: custom:rbfa-ranking-card
+entity: sensor.my_team_rankings
+view: fairplay
+fairplay_logos: true
+fairplay_played: true
+```
 
 ### Club colours
 

@@ -125,7 +125,7 @@ jeugdreeksen, waar de RBFA geen klassement publiceert, toont de kaart de ploegen
 | `series_id` | alle, als tabbladen | Toon maar één reeks, bv. `CHP_132623`. |
 | `view` | `auto` | `standings` (klassement), `fairplay`, `both` (beide), of `auto`: klassement als er punten zijn, anders beide. |
 | `columns` | automatisch | Keuze uit `played`, `won`, `drawn`, `lost`, `goals`, `diff`, `points`, `fairplay`. |
-| `max_rows` | 0 (alle) | Toon zoveel rijen, met je eigen ploeg in het midden. |
+| `max_rows` | 0 (alle) | Toon zoveel rijen van het klassement, met je eigen ploeg in het midden. |
 | `highlight_own_team` | `true` | Eigen ploeg uitlichten. |
 | `highlight_next_opponent` | `true` | Volgende tegenstander aanduiden. |
 | `show_logos` | `true` | Clublogo's. |
@@ -133,6 +133,27 @@ jeugdreeksen, waar de RBFA geen klassement publiceert, toont de kaart de ploegen
 | `title`, `theme`, `style`, `language`, `show_header`, `radius` | | Zoals bij de wedstrijdkaart. |
 
 Op een smalle kaart verdwijnen de kolommen gewonnen/gelijk/verloren en doelpunten vanzelf.
+
+De fairplaytabel heeft eigen opties, zodat ze volledig blijft als je het klassement inkort:
+
+| Optie | Standaard | |
+|---|---|---|
+| `fairplay_rows` | 0 (alle) | Toon zoveel fairplayrijen, met je eigen ploeg in het midden. |
+| `fairplay_sort` | `percentage` | `percentage`, `position` (officiële volgorde) of `name`. |
+| `fairplay_good` | 90 | Groen vanaf dit percentage. |
+| `fairplay_ok` | 80 | Oranje vanaf dit percentage, daaronder rood. |
+| `fairplay_bar` | `true` | Toon de balk; zonder balk krijgt het percentage de kleur. |
+| `fairplay_logos` | `false` | Clublogo's in de fairplayrijen. |
+| `fairplay_played` | `false` | Aantal gespeelde wedstrijden. |
+
+```yaml
+# Jeugdploeg: enkel de fairplaytabel, met logo's
+type: custom:rbfa-ranking-card
+entity: sensor.mijn_ploeg_rangschikkingen
+view: fairplay
+fairplay_logos: true
+fairplay_played: true
+```
 
 ### Clubkleuren
 

@@ -10,7 +10,7 @@
  *   entity: sensor.my_team_rankings
  */
 
-const VERSION = "1.4.1";
+const VERSION = "1.4.2";
 
 /* ------------------------------------------------------------------ themes */
 
@@ -585,6 +585,19 @@ class RbfaRankingCard extends RbfaBase {
           selector: { select: { multiple: true, mode: "list", options: ALL_COLUMNS } },
         },
         {
+          type: "expandable", name: "", title: "Fair play", schema: [
+            { type: "grid", name: "", schema: [
+              { name: "fairplay_rows", selector: { number: { min: 0, max: 30, mode: "box" } } },
+              { name: "fairplay_sort", selector: { select: { mode: "dropdown", options: ["percentage", "position", "name"] } } },
+              { name: "fairplay_good", selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } } },
+              { name: "fairplay_ok", selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } } },
+              { name: "fairplay_logos", selector: { boolean: {} } },
+              { name: "fairplay_bar", selector: { boolean: {} } },
+              { name: "fairplay_played", selector: { boolean: {} } },
+            ] },
+          ],
+        },
+        {
           type: "expandable", name: "", title: "Club colours", schema: [
             { type: "grid", name: "", schema: [
               { name: "primary_color", selector: { color_rgb: {} } },
@@ -612,6 +625,9 @@ class RbfaRankingCard extends RbfaBase {
         primary_color: "Primary", secondary_color: "Background", accent_color: "Accent",
         show_header: "Header", show_logos: "Logos", highlight_own_team: "Highlight own team",
         highlight_next_opponent: "Mark next opponent", compact: "Compact",
+        fairplay_rows: "Rows (0 = all)", fairplay_sort: "Sort by",
+        fairplay_good: "Green from", fairplay_ok: "Orange from",
+        fairplay_logos: "Logos", fairplay_bar: "Bar", fairplay_played: "Matches played",
       })[s.name],
     };
   }
@@ -620,7 +636,9 @@ class RbfaRankingCard extends RbfaBase {
     if (!config.entity) throw new Error("Set 'entity' to the RBFA rankings sensor");
     this._config = {
       view: "auto", max_rows: 0, show_logos: true, highlight_own_team: true,
-      highlight_next_opponent: true, ...config,
+      highlight_next_opponent: true,
+      fairplay_rows: 0, fairplay_sort: "percentage", fairplay_good: 90, fairplay_ok: 80,
+      fairplay_bar: true, fairplay_played: false, ...config,
     };
     this._signature = "";
     if (this._hass) this.hass = this._hass;
@@ -707,20 +725,28 @@ class RbfaRankingCard extends RbfaBase {
     let out = "";
     if (view === "standings" || view === "both") {
       if (!hasPoints) out += `<div class="note">${esc(this._t("no_points"))}</div>`;
-      out += this._standings(this._window(rows, own), own, nextId, hasPoints);
+      out += this._standings(this._window(rows, own, c.max_rows), own, nextId, hasPoints);
     }
     if ((view === "fairplay" || view === "both") && hasFairplay) {
       if (view === "both") out += `<div class="section">${esc(this._t("fairplay"))}</div>`;
-      const fp = rows.filter((r) => r.fairplayPercentage != null)
-        .sort((a, b) => b.fairplayPercentage - a.fairplayPercentage);
-      out += this._fairplay(this._window(fp, own), own, fp);
+      const fp = this._fairplaySort(rows.filter((r) => r.fairplayPercentage != null));
+      out += this._fairplay(this._window(fp, own, c.fairplay_rows), own, fp, nextId);
     }
     return `<div class="table">${out}</div>`;
   }
 
-  // At most max_rows rows, keeping the own team in view.
-  _window(rows, own) {
-    const max = Number(this._config.max_rows) || 0;
+  // Fair play ranks by percentage; ties keep the official order.
+  _fairplaySort(rows) {
+    const byPos = (a, b) => (a.position ?? 99) - (b.position ?? 99);
+    const sort = this._config.fairplay_sort;
+    if (sort === "position") return [...rows].sort(byPos);
+    if (sort === "name") return [...rows].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    return [...rows].sort((a, b) => b.fairplayPercentage - a.fairplayPercentage || byPos(a, b));
+  }
+
+  // At most `limit` rows (0: all), keeping the own team in view.
+  _window(rows, own, limit) {
+    const max = Number(limit) || 0;
     if (!max || rows.length <= max) return rows;
     const idx = rows.findIndex((r) => String(r.teamId) === own);
     const start = Math.min(Math.max(0, idx - Math.floor(max / 2)), rows.length - max);
@@ -776,16 +802,25 @@ class RbfaRankingCard extends RbfaBase {
     }).join("");
   }
 
-  _fairplay(rows, own, all) {
+  _fairplay(rows, own, all, nextId) {
+    const c = this._config;
+    const good = Number(c.fairplay_good ?? 90);
+    const ok = Number(c.fairplay_ok ?? 80);
+    const logos = c.fairplay_logos ?? false;
+    const ranked = c.fairplay_sort !== "name";
     return rows.map((r) => {
       const isOwn = String(r.teamId) === own;
-      const pct = Math.max(0, Math.min(100, Number(r.fairplayPercentage) || 0));
-      const level = pct >= 90 ? "w" : pct >= 80 ? "d" : "l";
-      return `<div class="row fp ${isOwn && this._config.highlight_own_team ? "own" : ""}">
-        <span class="pos">${all.indexOf(r) + 1}</span>
-        <span class="team"><span class="tname">${esc(r.name)}</span></span>
-        <span class="bar"><span class="${level}" style="width:${pct}%"></span></span>
-        <span class="num">${esc(pct)}%</span>
+      const isNext = nextId && String(r.teamId) === String(nextId);
+      const raw = Number(r.fairplayPercentage) || 0;
+      const pct = Math.max(0, Math.min(100, raw));
+      const level = pct >= good ? "w" : pct >= ok ? "d" : "l";
+      return `<div class="row fp ${isOwn && c.highlight_own_team ? "own" : ""} ${c.fairplay_bar ? "" : "nobar"}">
+        <span class="pos">${ranked ? all.indexOf(r) + 1 : esc(r.position ?? "")}</span>
+        ${logos ? this._logo(r, isOwn) : ""}
+        <span class="team"><span class="tname">${esc(r.name)}</span>${this._flags(isNext)}</span>
+        ${c.fairplay_bar ? `<span class="bar"><span class="${level}" style="width:${pct}%"></span></span>` : ""}
+        ${c.fairplay_played ? `<span class="num played">${esc(r.matchesPlayed ?? "–")}</span>` : ""}
+        <span class="num pct ${level}">${esc(raw)}%</span>
       </div>`;
     }).join("");
   }
@@ -823,7 +858,10 @@ const RANKING_CSS = `
   .row.fp .bar .w { background: var(--rbfa-win); }
   .row.fp .bar .d { background: var(--rbfa-draw); }
   .row.fp .bar .l { background: var(--rbfa-loss); }
-  .row.fp .num { flex-basis: 42px; font-weight: 800; }
+  .row.fp .num.pct { flex-basis: 46px; font-weight: 800; }
+  .row.fp.nobar .num.pct.w { color: var(--rbfa-win); }
+  .row.fp.nobar .num.pct.d { color: var(--rbfa-draw); }
+  .row.fp.nobar .num.pct.l { color: var(--rbfa-loss); }
   ha-card.compact .row { padding: 3px 8px; font-size: 13px; }
   @container (max-width: 520px) {
     .num.won, .num.drawn, .num.lost, .num.goals { display: none; }
