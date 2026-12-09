@@ -157,6 +157,8 @@ fairplay_played: true
 
 Players and staff of your team. The dropdown switches to the other teams in the series.
 
+![Squad cards: own team, another team with goals, and a player card](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-squad-cards.png)
+
 ```yaml
 type: custom:rbfa-squad-card
 entity: sensor.my_team_players     # any sensor of the team works
@@ -185,6 +187,8 @@ too, and keep "results and ranking" on in the options.
 
 One player: a ring showing the share of the team's matches they played, their rank in the
 team and their goals.
+
+![Grid layout, a player card in the ha style and a compact staff list](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-squad-variants.png)
 
 ```yaml
 type: custom:rbfa-player-card

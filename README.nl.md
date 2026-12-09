@@ -159,6 +159,8 @@ fairplay_played: true
 
 Spelers en staf van je ploeg. Met de keuzelijst bekijk je de andere ploegen uit de reeks.
 
+![Selectiekaarten: eigen ploeg, een andere ploeg met doelpunten en een spelerskaart](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-squad-cards.png)
+
 ```yaml
 type: custom:rbfa-squad-card
 entity: sensor.mijn_ploeg_spelers   # elke sensor van de ploeg werkt
@@ -187,6 +189,8 @@ en laat "uitslagen en klassement" aan in de opties.
 
 Eén speler: een ring met het deel van de wedstrijden van de ploeg dat hij of zij meespeelde,
 de plaats in de ploeg en de doelpunten.
+
+![Tegels, een spelerskaart in de ha-stijl en een compacte staflijst](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-squad-variants.png)
 
 ```yaml
 type: custom:rbfa-player-card
