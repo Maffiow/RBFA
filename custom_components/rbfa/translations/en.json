@@ -94,6 +94,12 @@
             "name": "Team"
           }
         }
+      },
+      "players": {
+        "name": "Players"
+      },
+      "staff": {
+        "name": "Staff"
       }
     },
     "calendar": {

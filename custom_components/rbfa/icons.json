@@ -23,6 +23,12 @@
       },
       "rankings": {
         "default": "mdi:format-list-numbered"
+      },
+      "players": {
+        "default": "mdi:account-group"
+      },
+      "staff": {
+        "default": "mdi:clipboard-account"
       }
     }
   }

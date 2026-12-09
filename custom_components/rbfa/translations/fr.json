@@ -221,6 +221,12 @@
             "name": "Équipe"
           }
         }
+      },
+      "players": {
+        "name": "Joueurs"
+      },
+      "staff": {
+        "name": "Encadrement"
       }
     },
     "calendar": {

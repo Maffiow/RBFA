@@ -94,6 +94,12 @@
             "name": "Equipa"
           }
         }
+      },
+      "players": {
+        "name": "Jogadores"
+      },
+      "staff": {
+        "name": "Equipa técnica"
       }
     },
     "calendar": {

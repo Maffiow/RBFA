@@ -43,6 +43,7 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         "upcoming":  match dict of the next match, or None,
         "lastmatch": match dict of the previous match, or None,
         "events":    list of calendar event dicts,
+        "members":   {"players": [...], "staff": [...]} of the team, or None,
         "rankings":  list of {"seriesId", "name", "ranking": [...]} for every
                      series of the team (empty when rankings are off),
     }
@@ -163,6 +164,7 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else None
         )
 
+        members = await self._update_members()
         current = [m for m in (upcoming, lastmatch) if m]
         if show_ranking:
             await self._add_rankings(current)
@@ -176,7 +178,26 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "lastmatch": lastmatch,
             "events": [self._event(*m) for m in matches],
             "rankings": self._rankings if show_ranking else [],
+            "members": members,
         }
+
+    async def _update_members(self) -> dict[str, list[dict]] | None:
+        """Players and staff of the team itself, fetched every SQUAD_REFRESH.
+
+        Shares the squad cache with the opponents in the series; a failure
+        keeps the last known list.
+        """
+        now = dt_util.utcnow()
+        cached = self._squads.get(self.team)
+        if cached is None or now - cached[0] >= SQUAD_REFRESH:
+            try:
+                members = await self.api.get_team_members(self.team)
+            except RbfaError as err:
+                _LOGGER.debug("Members of %s failed: %s", self.team, err)
+            else:
+                cached = (now, _parse_squad(members))
+                self._squads[self.team] = cached
+        return cached[1] if cached else None
 
     async def _update_team_rankings(self) -> None:
         """Rankings of every series the team plays in (league, cup, ...)."""

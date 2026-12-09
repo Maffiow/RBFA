@@ -143,6 +143,56 @@ async def test_rankings_sensor(hass: HomeAssistant, mock_api, freezer) -> None:
 
 
 @pytest.mark.usefixtures("enable_all_entities")
+async def test_members_sensors(hass: HomeAssistant, mock_api, freezer) -> None:
+    """Players with their matches and goals, staff with their function."""
+    freezer.move_to(NOW)
+    await _setup(hass)
+
+    players = _state(hass, f"{DOMAIN}_players_{TEAM_ID}")
+    assert players.state == "4"
+    assert players.attributes["baseid"] == TEAM_ID
+    assert players.attributes["field"] == "players"
+    assert players.attributes["team"]
+    assert players.attributes["players"][0] == {"name": "Jonas Peeters", "matches": 11, "goals": 3}
+    # Missing statistics count as zero.
+    assert players.attributes["players"][2] == {"name": "Noah Maes", "matches": 1, "goals": 0}
+    assert players.attributes["players"][3] == {"name": "Tim Voorbeeld", "matches": 0, "goals": 0}
+
+    staff = _state(hass, f"{DOMAIN}_staff_{TEAM_ID}")
+    assert staff.state == "2"
+    assert staff.attributes["staff"] == [
+        {"name": "Tom Trainer", "function": "T1"},
+        {"name": "Ann Afgevaardigde", "function": "Officiële Team Afgevaardigde"},
+    ]
+    # The own team is fetched once and shared with the squads of the series.
+    called = [c.args[0] for c in mock_api["members"].call_args_list]
+    assert called.count(TEAM_ID) == 1
+
+
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_members_keep_last_value(hass: HomeAssistant, mock_api, freezer) -> None:
+    """A failed refresh keeps the list; without any list the state is unknown."""
+    freezer.move_to(NOW)
+    mock_api["members"].side_effect = RbfaError("HTTP 500")
+    entry = await _setup(hass)
+    assert _state(hass, f"{DOMAIN}_players_{TEAM_ID}").state == "unknown"
+    assert _state(hass, f"{DOMAIN}_staff_{TEAM_ID}").attributes["staff"] == []
+
+    mock_api["members"].side_effect = None
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, f"{DOMAIN}_players_{TEAM_ID}").state == "4"
+
+    # After the refresh interval a failing fetch keeps the last list.
+    freezer.tick(13 * 3600)
+    mock_api["members"].side_effect = RbfaError("HTTP 500")
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, f"{DOMAIN}_players_{TEAM_ID}").state == "4"
+    assert _state(hass, f"{DOMAIN}_staff_{TEAM_ID}").state == "2"
+
+
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_rankings_keep_last_value_and_option_off(
     hass: HomeAssistant, mock_api, freezer
 ) -> None:
@@ -400,7 +450,8 @@ async def test_alt_name_and_options_skip_requests(
     assert hass.states.get(_calendar(hass)).attributes["friendly_name"] == "Tiziano"
     mock_api["rankings"].assert_not_called()
     mock_api["team_rankings"].assert_not_called()
-    mock_api["members"].assert_not_called()
+    # Only the own team's players and staff, no squads of the opponents.
+    mock_api["members"].assert_called_once_with(TEAM_ID)
     assert (
         er.async_get(hass).async_get_entity_id(
             "sensor", DOMAIN, f"{DOMAIN}_upcoming_referee_{TEAM_ID}"
@@ -453,7 +504,7 @@ async def test_device(hass: HomeAssistant, mock_api, freezer) -> None:
         f"https://www.rbfa.be/nl/club/1932/ploeg/{TEAM_ID}/kalender"
     )
     entities = er.async_entries_for_device(er.async_get(hass), device.id)
-    assert len(entities) == 20  # calendar, 9 sensors for the next and the last match, rankings
+    assert len(entities) == 22  # calendar, 9 sensors per match, rankings, players, staff
 
     calendar = hass.states.get(_calendar(hass))
     assert calendar.attributes["friendly_name"] == "EENDRACHT MECHELEN A/D MAAS | U10 A"
@@ -517,6 +568,8 @@ async def test_diagnostics(hass: HomeAssistant, mock_api, freezer) -> None:
     upcoming = result["data"]["upcoming"]
     assert upcoming["hometeam"] == "KFC Turnhout A 2"
     assert upcoming["squads"] == "**REDACTED**"
+    assert result["data"]["members"] == "**REDACTED**"
+    assert "Peeters" not in str(result)
     assert upcoming["referee"] == "**REDACTED**"
     assert "Fluit" not in str(result)
 

@@ -67,8 +67,8 @@ de integratie dan één keer per ploeg toe.
 
 ## De kaarten
 
-Beide kaarten staan in de kaartkiezer (**Kaart toevoegen → RBFA match / RBFA ranking**), met
-een visuele editor. Alles hieronder werkt ook in YAML.
+Alle vier kaarten staan in de kaartkiezer (**Kaart toevoegen → RBFA match / ranking / squad /
+player**), met een visuele editor. Alles hieronder werkt ook in YAML.
 
 ### Wedstrijdkaart
 
@@ -155,6 +155,51 @@ fairplay_logos: true
 fairplay_played: true
 ```
 
+### Selectiekaart
+
+Spelers en staf van je ploeg. Met de keuzelijst bekijk je de andere ploegen uit de reeks.
+
+```yaml
+type: custom:rbfa-squad-card
+entity: sensor.mijn_ploeg_spelers   # elke sensor van de ploeg werkt
+highlight: Jan Janssens             # één naam of een lijst; een deel van de naam volstaat
+sort: matches
+```
+
+| Optie | Standaard | |
+|---|---|---|
+| `show` | `both` | `players`, `staff` of `both`. |
+| `sort` | `name` | Spelers op `name`, `matches` of `goals`. |
+| `layout` | `list` | `list` met een balk per speler, of `grid` met tegels. |
+| `team_selector` | `true` | Keuzelijst met de andere ploegen uit de reeks. |
+| `team` | eigen ploeg | Begin bij dit ploegnummer. |
+| `highlight` | | Deze spelers uitlichten. |
+| `show_stats` | `true` | Samenvatting: aantal spelers en staf, gemiddeld aantal wedstrijden, meest gespeeld, topschutter. |
+| `show_bars` | `true` | Balk per speler, ten opzichte van het meeste aantal wedstrijden in de ploeg. |
+| `show_goals` | `auto` | Doelpunten: `auto` verbergt ze als niemand scoorde (jeugdploegen). |
+| `title`, `theme`, `style`, `language`, kleuren, `compact`, `show_header` | | Zoals bij de wedstrijdkaart. |
+
+Spelers en staf van je eigen ploeg komen uit de sensoren *Spelers* en *Staf*. Die van de
+andere ploegen komen uit het attribuut `squads` van de sensor *Reeks*: schakel die dus ook in,
+en laat "uitslagen en klassement" aan in de opties.
+
+### Spelerskaart
+
+Eén speler: een ring met het deel van de wedstrijden van de ploeg dat hij of zij meespeelde,
+de plaats in de ploeg en de doelpunten.
+
+```yaml
+type: custom:rbfa-player-card
+entity: sensor.mijn_ploeg_spelers
+player: Jan Janssens    # of een deel van de naam
+nickname: Jan           # optioneel, groot op de kaart
+```
+
+`show_logo`, `show_rank` en `show_goals` (`auto`) zetten onderdelen aan of uit; `title`,
+`theme`, `style`, `language` en de kleuren werken zoals bij de andere kaarten. Het aantal
+wedstrijden van de ploeg komt uit het klassement; is dat lager, dan telt het hoogste aantal
+dat een speler speelde.
+
 ### Clubkleuren
 
 ![Thema's](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-themes.png)
@@ -228,7 +273,7 @@ triggers:
 ## Entiteiten en attributen
 
 Elke ploeg is een apparaat met een kalender, twee reeksen wedstrijdsensoren (**eerstvolgende**
-en **laatste** wedstrijd) en een sensor *Rangschikkingen*. Entiteit-ID's volgen de taal van
+en **laatste** wedstrijd), een sensor *Rangschikkingen* en de sensoren *Spelers* en *Staf*. Entiteit-ID's volgen de taal van
 Home Assistant en beginnen met de naam van het apparaat, bijvoorbeeld
 `sensor.eendracht_mechelen_a_d_maas_u10_a_thuis`.
 
@@ -242,9 +287,12 @@ Home Assistant en beginnen met de naam van het apparaat, bijvoorbeeld
 | Scheidsrechter | Naam | |
 | Wedstrijd ID | RBFA-wedstrijdnummer (diagnostisch) | |
 | Rangschikkingen | Aantal reeksen | `series` |
+| Spelers | Aantal spelers | `players`: naam, wedstrijden en doelpunten dit seizoen |
+| Staf | Aantal stafleden | `staff`: naam en functie (T1, T2, afgevaardigde, ...) |
 | Kalender | `on` tijdens een wedstrijd | elke wedstrijd van het seizoen als afspraak |
 
-Elke wedstrijdsensor heeft ook `baseid` (je ploegnummer), `tag` (`upcoming` of `lastmatch`),
+Alle sensoren behalve Rangschikkingen, Spelers en Staf bestaan in een versie voor de
+eerstvolgende en voor de laatste wedstrijd. Elke wedstrijdsensor heeft ook `baseid` (je ploegnummer), `tag` (`upcoming` of `lastmatch`),
 `field` (welke sensor het is) en `team` (ploegnaam). Daarmee vinden de kaarten elkaar.
 
 <details>
@@ -275,7 +323,16 @@ Elke wedstrijdsensor heeft ook `baseid` (je ploegnummer), `tag` (`upcoming` of `
 `ranking` op de sensor Reeks (blijft bestaan voor bestaande dashboards): per ploeg
 `position`, `team`, `id`, `logo`, `matches` en `fairplay`.
 
-`squads` op de sensor Reeks, per ploegnummer:
+`players` en `staff` op de sensoren Spelers en Staf van je eigen ploeg:
+
+```yaml
+players:
+  - { name: Jan Janssens, matches: 8, goals: 0 }
+staff:
+  - { name: Piet Peeters, function: T1 }
+```
+
+`squads` op de sensor Reeks, dezelfde lijsten voor elke ploeg in de reeks, per ploegnummer:
 
 ```yaml
 "378177":
@@ -286,8 +343,8 @@ Elke wedstrijdsensor heeft ook `baseid` (je ploegnummer), `tag` (`upcoming` of `
 ```
 
 > **Privacy.** De spelerslijsten bevatten de namen die de RBFA op de openbare ploegpagina
-> publiceert; bij jeugdploegen zijn dat kinderen. Het attribuut wordt niet in de recorder
-> bewaard. Denk na voor je er screenshots van deelt.
+> publiceert; bij jeugdploegen zijn dat kinderen. De sensoren Spelers en Staf staan standaard
+> uit, en de lijsten worden niet in de recorder bewaard. Denk na voor je er screenshots van deelt.
 
 </details>
 

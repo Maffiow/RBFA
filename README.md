@@ -66,8 +66,8 @@ add the integration once per team.
 
 ## The cards
 
-Both cards appear in the card picker (**Add card → RBFA match / RBFA ranking**) with a
-visual editor. Everything below also works in YAML.
+All four cards appear in the card picker (**Add card → RBFA match / ranking / squad /
+player**) with a visual editor. Everything below also works in YAML.
 
 ### Match card
 
@@ -153,6 +153,51 @@ fairplay_logos: true
 fairplay_played: true
 ```
 
+### Squad card
+
+Players and staff of your team. The dropdown switches to the other teams in the series.
+
+```yaml
+type: custom:rbfa-squad-card
+entity: sensor.my_team_players     # any sensor of the team works
+highlight: Jan Janssens             # one name or a list; part of a name is enough
+sort: matches
+```
+
+| Option | Default | |
+|---|---|---|
+| `show` | `both` | `players`, `staff` or `both`. |
+| `sort` | `name` | Players by `name`, `matches` or `goals`. |
+| `layout` | `list` | `list` with a bar per player, or `grid` with tiles. |
+| `team_selector` | `true` | Dropdown with the other teams in the series. |
+| `team` | own team | Start on this team number. |
+| `highlight` | | Highlight these players. |
+| `show_stats` | `true` | Summary: number of players and staff, average matches, most played, top scorer. |
+| `show_bars` | `true` | Bar per player, relative to the most matches in the team. |
+| `show_goals` | `auto` | Goals: `auto` hides them when nobody scored (youth teams). |
+| `title`, `theme`, `style`, `language`, colours, `compact`, `show_header` | | As on the match card. |
+
+The players and staff of your own team come from the *Players* and *Staff* sensors. Those of
+the other teams come from the `squads` attribute on the *Series* sensor, so enable that one
+too, and keep "results and ranking" on in the options.
+
+### Player card
+
+One player: a ring showing the share of the team's matches they played, their rank in the
+team and their goals.
+
+```yaml
+type: custom:rbfa-player-card
+entity: sensor.my_team_players
+player: Jan Janssens    # or part of the name
+nickname: Jan           # optional, shown large on the card
+```
+
+`show_logo`, `show_rank` and `show_goals` (`auto`) switch the parts on or off; `title`,
+`theme`, `style`, `language` and the colours work as on the other cards. The team's number of
+matches comes from the ranking; when that is lower, the highest number any player played is
+used.
+
 ### Club colours
 
 ![Themes](https://raw.githubusercontent.com/Maffiow/RBFA/main/images/rbfa-themes.png)
@@ -223,7 +268,7 @@ triggers:
 ## Entities and attributes
 
 Each team is a device with a calendar, two sets of match sensors (**upcoming** and **last**
-match) and a *Rankings* sensor. Entity IDs follow your Home Assistant language and start with
+match), a *Rankings* sensor and *Players* and *Staff* sensors. Entity IDs follow your Home Assistant language and start with
 the device name, for example `sensor.eendracht_mechelen_a_d_maas_u10_a_home_team`.
 
 | Sensor | State | Extra attributes |
@@ -236,8 +281,11 @@ the device name, for example `sensor.eendracht_mechelen_a_d_maas_u10_a_home_team
 | Referee | Name | |
 | Match ID | RBFA match ID (diagnostic) | |
 | Rankings | Number of series | `series` |
+| Players | Number of players | `players`: name, matches and goals this season |
+| Staff | Number of staff members | `staff`: name and function (T1, T2, team delegate, ...) |
 | Calendar | `on` during a match | every match of the season as an event |
 
+All sensors except Rankings, Players and Staff come in an upcoming and a last version.
 Every match sensor also has `baseid` (your team number), `tag` (`upcoming` or `lastmatch`),
 `field` (which sensor this is) and `team` (team name). The cards use these to find each other.
 
@@ -269,7 +317,16 @@ Every match sensor also has `baseid` (your team number), `tag` (`upcoming` or `l
 `ranking` on the Series sensor (kept for existing dashboards): `position`, `team`, `id`,
 `logo`, `matches` and `fairplay` per team.
 
-`squads` on the Series sensor, per team ID:
+`players` and `staff` on the Players and Staff sensors of your own team:
+
+```yaml
+players:
+  - { name: Jan Janssens, matches: 8, goals: 0 }
+staff:
+  - { name: Piet Peeters, function: T1 }
+```
+
+`squads` on the Series sensor, the same lists for every team in the series, per team ID:
 
 ```yaml
 "378177":
@@ -279,8 +336,9 @@ Every match sensor also has `baseid` (your team number), `tag` (`upcoming` or `l
     - { name: Piet Peeters, function: T1 }
 ```
 
-> **Privacy.** Squads hold the names RBFA publishes on the public team page; for youth teams
-> those are children. The attribute is kept out of the recorder. Think twice before sharing
+> **Privacy.** Players, staff and squads hold the names RBFA publishes on the public team page;
+> for youth teams those are children. These sensors are off by default and their lists are kept
+> out of the recorder. Think twice before sharing
 > screenshots of it.
 
 </details>

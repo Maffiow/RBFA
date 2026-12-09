@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 
 # Squads and referees are names of people, often children: keep them out of
 # files that users attach to public bug reports.
-TO_REDACT = {"squads", "referee"}
+TO_REDACT = {"squads", "members", "referee"}
 
 
 async def async_get_config_entry_diagnostics(

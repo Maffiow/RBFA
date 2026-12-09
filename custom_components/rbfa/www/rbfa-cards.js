@@ -1,5 +1,5 @@
 /*
- * RBFA cards for Home Assistant: a match card and a ranking card.
+ * RBFA cards for Home Assistant: match, ranking, squad and player cards.
  *
  * Served by the RBFA integration itself, so no dashboard resource is needed.
  *
@@ -10,7 +10,7 @@
  *   entity: sensor.my_team_rankings
  */
 
-const VERSION = "1.4.2";
+const VERSION = "1.5.0";
 
 /* ------------------------------------------------------------------ themes */
 
@@ -869,15 +869,528 @@ const RANKING_CSS = `
   }
 `;
 
+/* ------------------------------------------------------- squad and player */
+
+const MEMBER_I18N = {
+  nl: {
+    squad: "Selectie", players: "Spelers", staff: "Staf", matches: "Wedstrijden",
+    goals_long: "Doelpunten", our_team: "Onze ploeg", position_short: "#{p}",
+    no_members: "Geen spelerslijst beschikbaar. Schakel de sensoren Spelers en Staf in.",
+    no_squad: "Nog geen spelerslijst voor deze ploeg.", most_played: "Meest gespeeld",
+    top_scorer: "Topschutter", participation: "Speelde mee", of_matches: "van {n} wedstrijden",
+    rank_in_team: "#{p} van {n} in de ploeg", player_not_found: "Speler „{p}” niet gevonden",
+    set_player: "Kies een speler in de kaartinstellingen", avg_matches: "gem. wedstrijden",
+  },
+  fr: {
+    squad: "Effectif", players: "Joueurs", staff: "Encadrement", matches: "Matchs",
+    goals_long: "Buts", our_team: "Notre équipe", position_short: "{p}e",
+    no_members: "Aucune liste de joueurs. Activez les capteurs Joueurs et Encadrement.",
+    no_squad: "Pas encore de liste pour cette équipe.", most_played: "Le plus joué",
+    top_scorer: "Meilleur buteur", participation: "A joué", of_matches: "sur {n} matchs",
+    rank_in_team: "{p}e sur {n} dans l'équipe", player_not_found: "Joueur « {p} » introuvable",
+    set_player: "Choisissez un joueur dans la configuration", avg_matches: "matchs en moy.",
+  },
+  en: {
+    squad: "Squad", players: "Players", staff: "Staff", matches: "Matches",
+    goals_long: "Goals", our_team: "Our team", position_short: "#{p}",
+    no_members: "No player list. Enable the Players and Staff sensors.",
+    no_squad: "No player list for this team yet.", most_played: "Most played",
+    top_scorer: "Top scorer", participation: "Played", of_matches: "of {n} matches",
+    rank_in_team: "#{p} of {n} in the team", player_not_found: "Player \u201c{p}\u201d not found",
+    set_player: "Pick a player in the card settings", avg_matches: "avg. matches",
+  },
+};
+for (const [lang, words] of Object.entries(MEMBER_I18N)) Object.assign(I18N[lang], words);
+
+const fold = (text) => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+function initials(name) {
+  const parts = String(name || "?").trim().split(/\s+/);
+  return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+
+// A stable hue per name, so every player keeps the same avatar colour.
+function hue(name) {
+  let h = 0;
+  for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
+
+function avatar(name, cls = "") {
+  return `<span class="avatar ${cls}" style="--h:${hue(name)}">${esc(initials(name))}</span>`;
+}
+
+function staffIcon(fn) {
+  const f = fold(fn);
+  if (/^t\d|trainer|coach|entraineur/.test(f)) return "mdi:whistle";
+  if (/afgevaardigde|delegue|delegate/.test(f)) return "mdi:clipboard-account";
+  if (/keeper|gardien|doelman/.test(f)) return "mdi:hand-back-left";
+  if (/medisch|verzorger|soigneur|kine|medical/.test(f)) return "mdi:medical-bag";
+  return "mdi:account-tie";
+}
+
+// Teams of one RBFA team's world, keyed by team id: the own team from the
+// Players/Staff sensors, the others from the squads on the Series sensor.
+// Names, logos and positions come from the rankings.
+function squadTeams(hass, baseid) {
+  const teams = new Map();
+  const team = (id) => {
+    const key = String(id);
+    if (!teams.has(key)) teams.set(key, { id: key });
+    return teams.get(key);
+  };
+  const states = Object.values(hass.states).filter(
+    (s) => s.entity_id.startsWith("sensor.") && String(s.attributes.baseid) === baseid
+  );
+  const signature = [];
+  for (const s of states) {
+    const a = s.attributes;
+    if (!["series", "rankings", "players", "staff"].includes(a.field)) continue;
+    signature.push(s.entity_id, s.last_updated);
+    if (a.field === "rankings") {
+      for (const series of a.series || []) {
+        for (const r of series.ranking || []) {
+          const t = team(r.teamId);
+          t.name ??= r.name; t.logo ??= r.logo; t.position ??= r.position; t.played ??= r.matchesPlayed;
+        }
+      }
+    }
+    if (a.field === "series") {
+      for (const r of a.ranking || []) {
+        const t = team(r.id);
+        t.name ??= r.team; t.logo ??= r.logo; t.position ??= r.position; t.played ??= r.matches;
+      }
+      for (const [id, squad] of Object.entries(a.squads || {})) {
+        const t = team(id);
+        t.players ??= squad.players || [];
+        t.staff ??= squad.staff || [];
+      }
+    }
+  }
+  // The own team's own sensors win over the copy in the squads.
+  const own = team(baseid);
+  own.own = true;
+  for (const s of states) {
+    const a = s.attributes;
+    if (a.field === "players" && valid(s)) { own.players = a.players || []; own.name ??= a.team; }
+    if (a.field === "staff" && valid(s)) { own.staff = a.staff || []; own.name ??= a.team; }
+  }
+  return { teams, signature: signature.join("|") };
+}
+
+function sortPlayers(players, sort) {
+  const list = [...(players || [])];
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name));
+  if (sort === "matches") return list.sort((a, b) => (b.matches || 0) - (a.matches || 0) || byName(a, b));
+  if (sort === "goals") return list.sort((a, b) => (b.goals || 0) - (a.goals || 0) || (b.matches || 0) - (a.matches || 0) || byName(a, b));
+  return list.sort(byName);
+}
+
+const THEME_FORM = [
+  { name: "theme", selector: { select: { mode: "dropdown", options: Object.keys(THEMES) } } },
+  { name: "style", selector: { select: { mode: "dropdown", options: STYLES } } },
+  { name: "language", selector: { select: { mode: "dropdown", options: ["nl", "fr", "en"] } } },
+];
+const COLOUR_FORM = {
+  type: "expandable", name: "", title: "Club colours", schema: [
+    { type: "grid", name: "", schema: [
+      { name: "primary_color", selector: { color_rgb: {} } },
+      { name: "secondary_color", selector: { color_rgb: {} } },
+      { name: "accent_color", selector: { color_rgb: {} } },
+    ] },
+  ],
+};
+const COMMON_LABELS = {
+  entity: "Players or Staff sensor", title: "Title", theme: "Club theme", style: "Card style",
+  language: "Language", primary_color: "Primary", secondary_color: "Background", accent_color: "Accent",
+  show_header: "Header", compact: "Compact",
+};
+
+class RbfaMembersBase extends RbfaBase {
+  // Nothing on these cards moves with the clock.
+  connectedCallback() {}
+
+  get _defaultStyle() {
+    return "hero";
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: "auto" };
+  }
+
+  get _baseid() {
+    const c = this._config;
+    if (c.baseid != null) return String(c.baseid);
+    const id = this._hass?.states[c.entity]?.attributes.baseid;
+    return id == null ? null : String(id);
+  }
+
+  _watch(hass) {
+    const baseid = this._baseid;
+    this._data = baseid ? squadTeams(hass, baseid) : { teams: new Map(), signature: "" };
+    return [baseid, this._data.signature, this._lang, this._team].join("|");
+  }
+
+  _highlighted(name) {
+    const wanted = [].concat(this._config.highlight || []).map(fold).filter(Boolean);
+    const n = fold(name);
+    return wanted.some((w) => n === w || n.includes(w));
+  }
+}
+
+class RbfaSquadCard extends RbfaMembersBase {
+  static getStubConfig(hass) {
+    const s = firstEntity(hass, (e) => e.attributes.field === "players")
+      || firstEntity(hass, (e) => e.attributes.field === "staff");
+    return { entity: s ? s.entity_id : "" };
+  }
+
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "entity", required: true, selector: { entity: { filter: { integration: "rbfa", domain: "sensor" } } } },
+        { name: "title", selector: { text: {} } },
+        {
+          type: "grid", name: "", schema: [
+            { name: "show", selector: { select: { mode: "dropdown", options: ["both", "players", "staff"] } } },
+            { name: "sort", selector: { select: { mode: "dropdown", options: ["name", "matches", "goals"] } } },
+            { name: "layout", selector: { select: { mode: "dropdown", options: ["list", "grid"] } } },
+            ...THEME_FORM,
+          ],
+        },
+        { name: "highlight", selector: { text: {} } },
+        COLOUR_FORM,
+        {
+          type: "expandable", name: "", title: "Show / hide", schema: [
+            { type: "grid", name: "", schema: [
+              { name: "show_header", selector: { boolean: {} } },
+              { name: "team_selector", selector: { boolean: {} } },
+              { name: "show_stats", selector: { boolean: {} } },
+              { name: "show_bars", selector: { boolean: {} } },
+              { name: "show_goals", selector: { boolean: {} } },
+              { name: "compact", selector: { boolean: {} } },
+            ] },
+          ],
+        },
+      ],
+      computeLabel: (s) => ({
+        ...COMMON_LABELS, show: "Show", sort: "Sort players by", layout: "Layout",
+        highlight: "Highlight player (name)", team_selector: "Team dropdown (other teams in the series)",
+        show_stats: "Summary", show_bars: "Match bars", show_goals: "Goals",
+      })[s.name],
+    };
+  }
+
+  setConfig(config) {
+    if (!config.entity && config.baseid == null) throw new Error("Set 'entity' to the RBFA Players or Staff sensor");
+    this._config = {
+      show: "both", sort: "name", layout: "list", team_selector: true, show_stats: true,
+      show_bars: true, show_goals: "auto", ...config,
+    };
+    this._team = config.team != null ? String(config.team) : this._team;
+    this._signature = "";
+    if (this._hass) this.hass = this._hass;
+  }
+
+  getCardSize() {
+    return 8;
+  }
+
+  _render() {
+    if (!this._config || !this._hass) return;
+    const c = this._config;
+    const baseid = this._baseid;
+    const teams = this._data?.teams || new Map();
+    const own = baseid ? teams.get(baseid) : null;
+    if (!own || (!own.players && !own.staff && teams.size <= 1)) {
+      this.shadowRoot.innerHTML = `<style>${BASE_CSS}${SQUAD_CSS}</style>${this._card(
+        this._header("mdi:account-group", c.title ?? this._t("squad")) + `<div class="empty">${esc(this._t("no_members"))}</div>`
+      )}`;
+      return;
+    }
+
+    // The own team first, then the others in table order.
+    const others = [...teams.values()].filter((t) => !t.own && (t.players || t.staff))
+      .sort((a, b) => (a.position ?? 99) - (b.position ?? 99) || String(a.name).localeCompare(String(b.name)));
+    const choices = [own, ...others];
+    const selected = choices.find((t) => t.id === this._team) || own;
+
+    const picker = c.team_selector !== false && choices.length > 1
+      ? `<label class="picker">${selected.logo ? `<img src="${safeUrl(selected.logo)}" alt="">` : `<ha-icon icon="mdi:shield-outline"></ha-icon>`}
+          <select aria-label="${esc(this._t("team"))}">${choices.map((t) => `<option value="${esc(t.id)}" ${t === selected ? "selected" : ""}>${
+            esc((t.own ? "★ " : (t.position ? `${t.position}. ` : "")) + (t.name || t.id))}</option>`).join("")}</select>
+          <ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></label>`
+      : "";
+
+    const title = c.title ?? (picker ? this._t("squad") : (selected.name || this._t("squad")));
+    const players = sortPlayers(selected.players, c.sort);
+    const staff = selected.staff || [];
+    const goals = players.reduce((sum, p) => sum + (Number(p.goals) || 0), 0);
+    const showGoals = c.show_goals === "auto" ? goals > 0 : c.show_goals !== false;
+
+    let body = picker ? `<div class="toolbar">${picker}</div>` : "";
+    if (!selected.players && !selected.staff) {
+      body += `<div class="empty">${esc(this._t("no_squad"))}</div>`;
+    } else {
+      if (c.show_stats !== false) body += this._stats(players, staff, goals, showGoals);
+      if (c.show !== "staff" && players.length) body += this._players(players, showGoals);
+      if (c.show !== "players" && staff.length) body += this._staff(staff);
+    }
+
+    this.shadowRoot.innerHTML = `<style>${BASE_CSS}${SQUAD_CSS}</style>${this._card(
+      this._header("mdi:account-group", title) + body,
+      `${c.compact ? "compact" : ""} ${c.layout === "grid" ? "grid" : ""}`
+    )}`;
+    this.shadowRoot.querySelector("select")?.addEventListener("change", (ev) => {
+      this._team = ev.target.value;
+      this._render();
+    });
+  }
+
+  _stats(players, staff, goals, showGoals) {
+    const c = this._config;
+    const chips = [];
+    if (c.show !== "staff") chips.push(`<span class="stat"><b>${players.length}</b> ${esc(this._t("players").toLowerCase())}</span>`);
+    if (c.show !== "players") chips.push(`<span class="stat"><b>${staff.length}</b> ${esc(this._t("staff").toLowerCase())}</span>`);
+    if (c.show !== "staff" && players.length) {
+      const top = sortPlayers(players, "matches")[0];
+      const avg = players.reduce((s, p) => s + (Number(p.matches) || 0), 0) / players.length;
+      chips.push(`<span class="stat"><b>${esc(avg.toFixed(1))}</b> ${esc(this._t("avg_matches"))}</span>`);
+      chips.push(`<span class="stat"><ha-icon icon="mdi:medal"></ha-icon>${esc(this._t("most_played"))}: <b>${esc(top.name)}</b> (${esc(top.matches)})</span>`);
+      if (showGoals) {
+        const scorer = sortPlayers(players, "goals")[0];
+        chips.push(`<span class="stat"><b>${goals}</b> ${esc(this._t("goals_long").toLowerCase())}</span>`);
+        if (scorer.goals) chips.push(`<span class="stat"><ha-icon icon="mdi:soccer"></ha-icon>${esc(this._t("top_scorer"))}: <b>${esc(scorer.name)}</b> (${esc(scorer.goals)})</span>`);
+      }
+    }
+    return `<div class="stats">${chips.join("")}</div>`;
+  }
+
+  _players(players, showGoals) {
+    const c = this._config;
+    const max = Math.max(1, ...players.map((p) => Number(p.matches) || 0));
+    const head = `<div class="section">${esc(this._t("players"))}</div>`;
+    if (c.layout === "grid") {
+      return head + `<div class="tiles">${players.map((p) => `
+        <div class="tile-p ${this._highlighted(p.name) ? "hl" : ""}">
+          ${avatar(p.name, "big")}
+          <div class="pname">${esc(p.name)}</div>
+          <div class="pmeta"><ha-icon icon="mdi:tshirt-crew"></ha-icon>${esc(p.matches ?? 0)}${showGoals && p.goals ? ` · <ha-icon icon="mdi:soccer"></ha-icon>${esc(p.goals)}` : ""}</div>
+        </div>`).join("")}</div>`;
+    }
+    return head + players.map((p) => {
+      const n = Number(p.matches) || 0;
+      return `<div class="prow ${this._highlighted(p.name) ? "hl" : ""}">
+        ${c.compact ? "" : avatar(p.name)}
+        <span class="pname">${esc(p.name)}</span>
+        ${c.show_bars !== false ? `<span class="pbar"><span style="width:${Math.round((n / max) * 100)}%"></span></span>` : ""}
+        <span class="pnum" title="${esc(this._t("matches"))}">${esc(n)}</span>
+        ${showGoals ? `<span class="pgoals ${p.goals ? "" : "zero"}" title="${esc(this._t("goals_long"))}"><ha-icon icon="mdi:soccer"></ha-icon>${esc(p.goals || 0)}</span>` : ""}
+      </div>`;
+    }).join("");
+  }
+
+  _staff(staff) {
+    return `<div class="section">${esc(this._t("staff"))}</div>` + staff.map((m) => `
+      <div class="prow staff ${this._highlighted(m.name) ? "hl" : ""}">
+        <span class="sicon"><ha-icon icon="${esc(staffIcon(m.function))}"></ha-icon></span>
+        <span class="pname">${esc(m.name)}</span>
+        ${m.function ? `<span class="fn">${esc(m.function)}</span>` : ""}
+      </div>`).join("");
+  }
+}
+
+class RbfaPlayerCard extends RbfaMembersBase {
+  static getStubConfig(hass) {
+    const s = firstEntity(hass, (e) => e.attributes.field === "players");
+    const first = s?.attributes.players?.[0]?.name;
+    return { entity: s ? s.entity_id : "", player: first || "" };
+  }
+
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "entity", required: true, selector: { entity: { filter: { integration: "rbfa", domain: "sensor" } } } },
+        { name: "player", required: true, selector: { text: {} } },
+        { name: "title", selector: { text: {} } },
+        { name: "nickname", selector: { text: {} } },
+        { type: "grid", name: "", schema: [...THEME_FORM] },
+        COLOUR_FORM,
+        {
+          type: "expandable", name: "", title: "Show / hide", schema: [
+            { type: "grid", name: "", schema: [
+              { name: "show_header", selector: { boolean: {} } },
+              { name: "show_logo", selector: { boolean: {} } },
+              { name: "show_rank", selector: { boolean: {} } },
+              { name: "show_goals", selector: { boolean: {} } },
+            ] },
+          ],
+        },
+      ],
+      computeLabel: (s) => ({
+        ...COMMON_LABELS, entity: "Players sensor", player: "Player (name, or part of it)",
+        nickname: "Name shown on the card", show_logo: "Club logo", show_rank: "Rank in the team",
+        show_goals: "Goals",
+      })[s.name],
+    };
+  }
+
+  setConfig(config) {
+    if (!config.entity && config.baseid == null) throw new Error("Set 'entity' to the RBFA Players sensor");
+    this._config = { show_logo: true, show_rank: true, show_goals: "auto", ...config };
+    this._signature = "";
+    if (this._hass) this.hass = this._hass;
+  }
+
+  getCardSize() {
+    return 4;
+  }
+
+  _render() {
+    if (!this._config || !this._hass) return;
+    const c = this._config;
+    const baseid = this._baseid;
+    const own = baseid ? this._data?.teams.get(baseid) : null;
+    const players = own?.players;
+    const header = (title) => this._header("mdi:account", title);
+
+    let body;
+    let title = c.title ?? this._t("players");
+    if (!players) {
+      body = `<div class="empty">${esc(this._t("no_members"))}</div>`;
+    } else if (!c.player) {
+      body = `<div class="empty">${esc(this._t("set_player"))}</div>`;
+    } else {
+      const wanted = fold(c.player);
+      const player = players.find((p) => fold(p.name) === wanted) || players.find((p) => fold(p.name).includes(wanted));
+      if (!player) {
+        body = `<div class="empty">${esc(this._t("player_not_found").replace("{p}", c.player))}</div>`;
+      } else {
+        title = c.title ?? own.name ?? title;
+        body = this._player(player, players, own);
+      }
+    }
+
+    this.shadowRoot.innerHTML = `<style>${BASE_CSS}${SQUAD_CSS}${PLAYER_CSS}</style>${this._card(header(title) + body)}`;
+  }
+
+  _player(player, players, own) {
+    const c = this._config;
+    const matches = Number(player.matches) || 0;
+    // RBFA counts every match the player was on the sheet for; the team's
+    // matches come from the ranking, or else the most any player played.
+    const most = Math.max(0, ...players.map((p) => Number(p.matches) || 0));
+    const total = Math.max(Number(own.played) || 0, most, 1);
+    const pct = Math.min(100, Math.round((matches / total) * 100));
+    const rank = 1 + players.filter((p) => (Number(p.matches) || 0) > matches).length;
+    const goals = Number(player.goals) || 0;
+    const teamGoals = players.reduce((s, p) => s + (Number(p.goals) || 0), 0);
+    const showGoals = c.show_goals === "auto" ? teamGoals > 0 : c.show_goals !== false;
+    const r = 52;
+    const circ = 2 * Math.PI * r;
+
+    return `<div class="player">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="track" cx="60" cy="60" r="${r}"></circle>
+          <circle class="value" cx="60" cy="60" r="${r}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${(circ * (1 - pct / 100)).toFixed(1)}"></circle>
+        </svg>
+        ${avatar(player.name, "huge")}
+        ${c.show_logo !== false && own.logo ? `<img class="club" src="${safeUrl(own.logo)}" alt="">` : ""}
+      </div>
+      <div class="pinfo">
+        <div class="big">${esc(c.nickname || player.name)}</div>
+        ${c.nickname ? `<div class="muted">${esc(player.name)}</div>` : ""}
+        ${c.show_rank !== false ? `<div class="rank"><ha-icon icon="mdi:podium"></ha-icon>${esc(this._t("rank_in_team").replace("{p}", rank).replace("{n}", players.length))}</div>` : ""}
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>${matches}</b><span>${esc(this._t("matches"))}</span></div>
+      <div class="kpi"><b>${pct}%</b><span>${esc(this._t("participation"))} ${esc(this._t("of_matches").replace("{n}", total))}</span></div>
+      ${showGoals ? `<div class="kpi"><b>${goals}</b><span>${esc(this._t("goals_long"))}</span></div>` : ""}
+    </div>`;
+  }
+}
+
+const SQUAD_CSS = `
+  .toolbar { padding: 12px 20px 0; }
+  .picker { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 14px;
+    background: var(--rbfa-soft); border: 1px solid var(--rbfa-line); cursor: pointer; }
+  .picker img, .picker > ha-icon:first-child { width: 28px; height: 28px; border-radius: 50%; background: #fff; object-fit: contain; flex: 0 0 28px; color: var(--rbfa-s); --mdc-icon-size: 18px; }
+  .picker select { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; font: inherit; font-weight: 700; font-size: 14px;
+    color: var(--rbfa-text); background: transparent; border: none; outline: none; cursor: pointer; padding: 4px 24px 4px 0; }
+  .picker select option { color: #111; }
+  .picker .chev { position: absolute; right: 10px; pointer-events: none; color: var(--rbfa-muted); }
+  .stats { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 20px 0; }
+  .stat { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    background: var(--rbfa-soft); color: var(--rbfa-muted); --mdc-icon-size: 14px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .stat b { color: var(--rbfa-text); }
+  .stat ha-icon { color: var(--rbfa-a); }
+  .section { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--rbfa-muted); margin: 16px 20px 6px; }
+  .prow { display: flex; align-items: center; gap: 10px; padding: 5px 12px; margin: 0 8px 2px; border-radius: 14px; font-size: 14px; }
+  .prow:last-child { margin-bottom: 14px; }
+  .prow.hl, .tile-p.hl { background: linear-gradient(90deg, color-mix(in srgb, var(--rbfa-a) 26%, transparent), color-mix(in srgb, var(--rbfa-a) 4%, transparent)); font-weight: 800; }
+  .avatar { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; letter-spacing: .02em; color: #fff;
+    background: linear-gradient(135deg, hsl(var(--h) 55% 48%), hsl(calc(var(--h) + 40) 60% 34%));
+    box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .hl .avatar { box-shadow: 0 0 0 2px var(--rbfa-a); }
+  .pname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .hl .pname { font-weight: 800; }
+  .pbar { flex: 0 1 30%; height: 6px; border-radius: 999px; background: var(--rbfa-soft); overflow: hidden; }
+  .pbar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--rbfa-p), var(--rbfa-a)); }
+  .pnum { flex: 0 0 26px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pgoals { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 800; --mdc-icon-size: 14px; color: var(--rbfa-a); }
+  .pgoals.zero { opacity: .35; color: var(--rbfa-muted); }
+  .sicon { flex: 0 0 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--rbfa-a) 16%, transparent); color: var(--rbfa-a); --mdc-icon-size: 18px; }
+  .fn { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--rbfa-soft); color: var(--rbfa-text);
+    max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 0 14px 14px; }
+  .tile-p { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px 10px; border-radius: 18px;
+    background: var(--rbfa-soft); text-align: center; min-width: 0; }
+  .avatar.big { width: 48px; height: 48px; flex-basis: 48px; font-size: 16px; }
+  .tile-p .pname { font-size: 13px; width: 100%; white-space: normal; line-height: 1.2; }
+  .pmeta { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--rbfa-muted); --mdc-icon-size: 13px; }
+  ha-card.compact .prow { padding: 2px 12px; font-size: 13px; }
+  ha-card.compact .section { margin-top: 10px; }
+  @container (max-width: 380px) { .pbar { display: none; } }
+`;
+
+const PLAYER_CSS = `
+  .player { display: flex; align-items: center; gap: 18px; padding: 18px 20px 6px; }
+  .ring { position: relative; flex: 0 0 112px; width: 112px; height: 112px; display: flex; align-items: center; justify-content: center; }
+  .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 7; }
+  .ring .track { stroke: var(--rbfa-soft); }
+  .ring .value { stroke: var(--rbfa-a); stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+  .avatar.huge { width: 84px; height: 84px; flex-basis: 84px; font-size: 28px; }
+  .ring .club { position: absolute; right: 0; bottom: 2px; width: 34px; height: 34px; border-radius: 50%; background: #fff;
+    object-fit: contain; padding: 2px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .pinfo { min-width: 0; }
+  .pinfo .big { font-size: 22px; font-weight: 800; line-height: 1.15; }
+  .rank { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 12px; font-weight: 700; padding: 4px 10px;
+    border-radius: 999px; background: var(--rbfa-soft); --mdc-icon-size: 14px; }
+  .rank ha-icon { color: var(--rbfa-a); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; padding: 12px 16px 16px; }
+  .kpi { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 16px; background: var(--rbfa-soft); }
+  .kpi b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 11px; color: var(--rbfa-muted); line-height: 1.25; }
+`;
+
 /* ----------------------------------------------------------- registration */
 
 if (!customElements.get("rbfa-match-card")) customElements.define("rbfa-match-card", RbfaMatchCard);
 if (!customElements.get("rbfa-ranking-card")) customElements.define("rbfa-ranking-card", RbfaRankingCard);
+if (!customElements.get("rbfa-squad-card")) customElements.define("rbfa-squad-card", RbfaSquadCard);
+if (!customElements.get("rbfa-player-card")) customElements.define("rbfa-player-card", RbfaPlayerCard);
 
 window.customCards = window.customCards || [];
 for (const card of [
   { type: "rbfa-match-card", name: "RBFA match", description: "Next or last match of an RBFA team, with countdown, score and route." },
   { type: "rbfa-ranking-card", name: "RBFA ranking", description: "Standings and fair play of the series of an RBFA team." },
+  { type: "rbfa-squad-card", name: "RBFA squad", description: "Players and staff of an RBFA team, and of the other teams in its series." },
+  { type: "rbfa-player-card", name: "RBFA player", description: "One player of an RBFA team: matches played, share of the team's matches and goals." },
 ]) {
   if (!window.customCards.some((c) => c.type === card.type)) {
     window.customCards.push({ ...card, preview: true, documentationURL: "https://github.com/Maffiow/RBFA" });

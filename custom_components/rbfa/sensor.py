@@ -86,6 +86,7 @@ async def async_setup_entry(
     ]
     if get_option(entry, CONF_SHOW_RANKING, True):
         entities.append(RbfaRankingsSensor(coordinator))
+    entities.extend(RbfaMembersSensor(coordinator, key) for key in ("players", "staff"))
     async_add_entities(entities)
 
 
@@ -213,4 +214,43 @@ class RbfaRankingsSensor(RbfaEntity, SensorEntity):
             "team": self.coordinator.team_name,
             "field": "rankings",
             "series": self._series,
+        }
+
+
+class RbfaMembersSensor(RbfaEntity, SensorEntity):
+    """Number of players or staff members of the team, with the list as attribute.
+
+    Players carry their number of matches and goals this season, staff their
+    function. Names of (often young) players: disabled by default and kept out
+    of the recorder.
+    """
+
+    _attr_entity_registry_enabled_default = False
+    # Set on the class: Home Assistant reads it when the class is created.
+    _unrecorded_attributes = frozenset({"players", "staff"})
+
+    def __init__(self, coordinator: MyCoordinator, key: str) -> None:
+        super().__init__(coordinator)
+        self.team = coordinator.team
+        self._key = key
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{DOMAIN}_{key}_{self.team}"
+
+    @property
+    def _members(self) -> list[dict] | None:
+        members = (self.coordinator.data or {}).get("members")
+        return None if members is None else members.get(self._key) or []
+
+    @property
+    def native_value(self) -> int | None:
+        members = self._members
+        return None if members is None else len(members)
+
+    @property
+    def extra_state_attributes(self):
+        return {
+            "baseid": self.team,
+            "team": self.coordinator.team_name,
+            "field": self._key,
+            self._key: self._members or [],
         }
