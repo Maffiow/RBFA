@@ -10,7 +10,7 @@
  *   entity: sensor.my_team_rankings
  */
 
-const VERSION = "1.5.0";
+const VERSION = "1.5.1";
 
 /* ------------------------------------------------------------------ themes */
 
@@ -1319,7 +1319,7 @@ const SQUAD_CSS = `
   .picker img, .picker > ha-icon:first-child { width: 28px; height: 28px; border-radius: 50%; background: #fff; object-fit: contain; flex: 0 0 28px; color: var(--rbfa-s); --mdc-icon-size: 18px; }
   .picker select { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; font: inherit; font-weight: 700; font-size: 14px;
     color: var(--rbfa-text); background: transparent; border: none; outline: none; cursor: pointer; padding: 4px 24px 4px 0; }
-  .picker select option { color: #111; }
+  .picker select option { background-color: Canvas; color: CanvasText; font-weight: 500; }
   .picker .chev { position: absolute; right: 10px; pointer-events: none; color: var(--rbfa-muted); }
   .stats { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 20px 0; }
   .stat { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 10px; border-radius: 999px;
