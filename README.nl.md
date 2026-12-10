@@ -132,7 +132,9 @@ jeugdreeksen, waar de RBFA geen klassement publiceert, toont de kaart de ploegen
 | `compact` | `false` | Smallere rijen, minder kolommen. |
 | `title`, `theme`, `style`, `language`, `show_header`, `radius` | | Zoals bij de wedstrijdkaart. |
 
-Op een smalle kaart verdwijnen de kolommen gewonnen/gelijk/verloren en doelpunten vanzelf.
+De kolommen gewonnen, gelijk en verloren staan er zodra de reeks uitslagen heeft. De kolom
+doelpunten vraagt een brede kaart, en op een heel smalle kaart (onder 360 px) verdwijnen ook
+gewonnen/gelijk/verloren.
 
 De fairplaytabel heeft eigen opties, zodat ze volledig blijft als je het klassement inkort:
 

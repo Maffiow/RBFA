@@ -130,7 +130,8 @@ standings, the card shows the teams and the **fair play** table instead.
 | `compact` | `false` | Narrow rows, fewer columns. |
 | `title`, `theme`, `style`, `language`, `show_header`, `radius` | | As on the match card. |
 
-On a narrow card, the won/drawn/lost and goals columns are hidden automatically.
+The won, drawn and lost columns show whenever the series has results. The goals column
+needs a wide card, and on a very narrow card (under 360 px) won/drawn/lost are hidden too.
 
 The fair play table has its own options, so it stays complete when you shorten the standings:
 
