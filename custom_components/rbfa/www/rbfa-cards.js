@@ -10,7 +10,7 @@
  *   entity: sensor.my_team_rankings
  */
 
-const VERSION = "1.5.1";
+const VERSION = "1.5.2";
 
 /* ------------------------------------------------------------------ themes */
 
@@ -864,8 +864,16 @@ const RANKING_CSS = `
   .row.fp.nobar .num.pct.l { color: var(--rbfa-loss); }
   ha-card.compact .row { padding: 3px 8px; font-size: 13px; }
   @container (max-width: 520px) {
-    .num.won, .num.drawn, .num.lost, .num.goals { display: none; }
+    .row { gap: 6px; font-size: 13px; }
+    .num { flex-basis: 24px; }
+    .num.points { flex-basis: 28px; }
+    .num.won, .num.drawn, .num.lost { color: var(--rbfa-muted); }
+    .row.head .num { font-size: 11px; }
+    .num.goals { display: none; }
     .flag.next { font-size: 0; padding: 0; width: 8px; height: 8px; }
+  }
+  @container (max-width: 360px) {
+    .num.won, .num.drawn, .num.lost { display: none; }
   }
 `;
 
