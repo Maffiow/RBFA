@@ -30,7 +30,10 @@ jobs:
           # pins the Home Assistant release of the same version.
           - name: latest
             python: "3.14"
-            install: pytest-homeassistant pytest-cov
+            # habluetooth 10 renamed util.recover_adapter, which the test
+            # harness still patches. Home Assistant pins an older habluetooth
+            # itself; pip does not apply its constraints here, so cap it.
+            install: pytest-homeassistant pytest-cov "habluetooth<10"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
