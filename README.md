@@ -281,7 +281,7 @@ the device name, for example `sensor.eendracht_mechelen_a_d_maas_u10_a_home_team
 | Start, End | Kick-off and end time | |
 | Home team, Away team | Team name, club logo as picture | `id`, `goals`, `penalties`, `position` |
 | Location | Address on three lines | `venue`, `latitude`, `longitude` |
-| Series | Series name, organiser logo as picture | `id`, `ranking`, `squads` |
+| Series | Series name, organiser logo as picture | `id`, `ranking` or `teams`, `squads` |
 | Status | `planned`, `finished`, `postponed`, `forfeitbyoneteam`, `forfeitnopassportsbyoneteam`, `generalforfeit` | |
 | Referee | Name | |
 | Match ID | RBFA match ID (diagnostic) | |
@@ -295,7 +295,7 @@ Every match sensor also has `baseid` (your team number), `tag` (`upcoming` or `l
 `field` (which sensor this is) and `team` (team name). The cards use these to find each other.
 
 <details>
-<summary>Structure of <code>series</code>, <code>ranking</code> and <code>squads</code></summary>
+<summary>Structure of <code>series</code>, <code>ranking</code>, <code>teams</code> and <code>squads</code></summary>
 
 `series` on the Rankings sensor, one entry per series:
 
@@ -321,6 +321,13 @@ Every match sensor also has `baseid` (your team number), `tag` (`upcoming` or `l
 
 `ranking` on the Series sensor (kept for existing dashboards): `position`, `team`, `id`,
 `logo`, `matches` and `fairplay` per team.
+
+`teams` on the Series sensor, in place of `ranking` as long as RBFA publishes no standings for
+the series: a new round, for instance, keeps its old series ranked and the new one empty until
+it starts. The same fields per team, in alphabetical order, read from the match calendar
+instead, so `position`, `matches` and `fairplay` are empty and the names keep the squad suffix
+(`A 2`) the calendar gives them. The ranking card shows those teams as a table without
+positions, below a note that the series has not started.
 
 `players` and `staff` on the Players and Staff sensors of your own team:
 

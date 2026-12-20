@@ -167,7 +167,7 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         members = await self._update_members()
         current = [m for m in (upcoming, lastmatch) if m]
         if show_ranking:
-            await self._add_rankings(current)
+            await self._add_rankings(current, calendar)
             await self._update_team_rankings()
         if show_coordinates:
             await self._add_coordinates(current)
@@ -266,7 +266,7 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 continue
             self._details[match_id] = _parse_detail(detail)
 
-    async def _add_rankings(self, items: list[dict]) -> None:
+    async def _add_rankings(self, items: list[dict], calendar: list[dict]) -> None:
         cache: dict[str, list[dict]] = {}
         for match in items:
             series = match["seriesid"]
@@ -277,7 +277,11 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     _LOGGER.debug("Ranking for %s failed: %s", series, err)
                     cache[series] = []
             match["ranking"] = cache[series]
-            match["squads"] = await self._squads_for(cache[series])
+            if not cache[series]:
+                # No ranking: a series that has not started yet, or a failed
+                # fetch. The calendar still names the teams of the series.
+                match["teams"] = _series_teams(calendar, series)
+            match["squads"] = await self._squads_for(cache[series] or match["teams"])
             for rank in cache[series]:
                 if rank["id"] == match["hometeamid"]:
                     match["hometeamposition"] = rank["position"]
@@ -354,6 +358,7 @@ class MyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "series": series.get("name"),
             "seriesid": series.get("id"),
             "ranking": [],
+            "teams": [],
             "squads": {},
         }
 
@@ -443,6 +448,35 @@ def _parse_ranking(data: dict | None) -> list[dict]:
         }
         for t in rankings[0].get("teams") or []
     ]
+
+
+def _series_teams(calendar: list[dict], series_id: str) -> list[dict]:
+    """The teams of one series, taken from the team's own calendar.
+
+    RBFA publishes no ranking for a series until it has started, so a new
+    series would otherwise have nothing to show. Both teams of every match
+    together are its participants, as far as the calendar reaches, without
+    their positions. Names keep the squad suffix the calendar gives them
+    ("A 2"), which a ranking leaves out.
+    """
+    teams: dict[str, dict] = {}
+    for item in calendar:
+        if str((item.get("series") or {}).get("id") or "") != series_id:
+            continue
+        for side in ("homeTeam", "awayTeam"):
+            team = item.get(side) or {}
+            team_id = team.get("id")
+            if not team_id or team_id in teams:
+                continue
+            teams[team_id] = {
+                "position": None,
+                "team": team.get("name"),
+                "id": team_id,
+                "logo": team.get("logo"),
+                "matches": None,
+                "fairplay": None,
+            }
+    return sorted(teams.values(), key=lambda t: (t["team"] or "").casefold())
 
 
 # Fields of a team in a ranking, as RBFA names them.

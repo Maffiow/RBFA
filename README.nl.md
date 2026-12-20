@@ -288,7 +288,7 @@ Home Assistant en beginnen met de naam van het apparaat, bijvoorbeeld
 | Start, Eind | Aftrap en einduur | |
 | Thuis, Uit | Ploegnaam, clublogo als afbeelding | `id`, `goals`, `penalties`, `position` |
 | Locatie | Adres op drie regels | `venue`, `latitude`, `longitude` |
-| Reeks | Naam van de reeks, logo van de organisator als afbeelding | `id`, `ranking`, `squads` |
+| Reeks | Naam van de reeks, logo van de organisator als afbeelding | `id`, `ranking` of `teams`, `squads` |
 | Status | `planned`, `finished`, `postponed`, `forfeitbyoneteam`, `forfeitnopassportsbyoneteam`, `generalforfeit` | |
 | Scheidsrechter | Naam | |
 | Wedstrijd ID | RBFA-wedstrijdnummer (diagnostisch) | |
@@ -302,7 +302,7 @@ eerstvolgende en voor de laatste wedstrijd. Elke wedstrijdsensor heeft ook `base
 `field` (welke sensor het is) en `team` (ploegnaam). Daarmee vinden de kaarten elkaar.
 
 <details>
-<summary>Opbouw van <code>series</code>, <code>ranking</code> en <code>squads</code></summary>
+<summary>Opbouw van <code>series</code>, <code>ranking</code>, <code>teams</code> en <code>squads</code></summary>
 
 `series` op de sensor Rangschikkingen, één element per reeks:
 
@@ -328,6 +328,13 @@ eerstvolgende en voor de laatste wedstrijd. Elke wedstrijdsensor heeft ook `base
 
 `ranking` op de sensor Reeks (blijft bestaan voor bestaande dashboards): per ploeg
 `position`, `team`, `id`, `logo`, `matches` en `fairplay`.
+
+`teams` op de sensor Reeks, in plaats van `ranking` zolang de RBFA voor die reeks geen stand
+publiceert. Bij een nieuwe ronde bijvoorbeeld blijft de oude reeks gerangschikt en heeft de
+nieuwe nog niets tot ze begint. Dezelfde velden per ploeg, alfabetisch, maar uit de
+wedstrijdkalender gehaald: `position`, `matches` en `fairplay` blijven leeg en de namen houden
+het ploegnummer (`A 2`) dat de kalender meegeeft. De klassementskaart toont die ploegen als een
+tabel zonder posities, met de melding dat de reeks nog niet gestart is.
 
 `players` en `staff` op de sensoren Spelers en Staf van je eigen ploeg:
 

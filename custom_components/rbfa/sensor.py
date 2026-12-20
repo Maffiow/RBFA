@@ -178,8 +178,12 @@ class RbfaSensor(RbfaEntity, SensorEntity):
                 if value is not None:
                     attributes[field] = value
 
-        if key == "series" and match.get("ranking"):
-            attributes["ranking"] = match["ranking"]
+        if key == "series":
+            if match.get("ranking"):
+                attributes["ranking"] = match["ranking"]
+            elif match.get("teams"):
+                # No ranking published yet: the teams of the series instead.
+                attributes["teams"] = match["teams"]
             if match.get("squads"):
                 attributes["squads"] = match["squads"]
 

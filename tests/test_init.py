@@ -193,6 +193,51 @@ async def test_members_keep_last_value(hass: HomeAssistant, mock_api, freezer) -
 
 
 @pytest.mark.usefixtures("enable_all_entities")
+async def test_series_without_ranking_lists_its_teams(
+    hass: HomeAssistant, mock_api, freezer
+) -> None:
+    """A series RBFA does not rank yet keeps its teams, taken from the calendar."""
+    freezer.move_to(NOW)
+    mock_api["rankings"].return_value = None
+    await _setup(hass)
+
+    series = _state(hass, f"{DOMAIN}_upcoming_series_{TEAM_ID}")
+    assert "ranking" not in series.attributes
+    teams = series.attributes["teams"]
+    # Every team of the series plays the own team home and away.
+    assert len(teams) == 8
+    assert {"position", "team", "id", "logo", "matches", "fairplay"} <= set(teams[0])
+    assert TEAM_ID in [team["id"] for team in teams]
+    assert all(team["position"] is None for team in teams)
+    assert [team["team"] for team in teams] == sorted(
+        (team["team"] for team in teams), key=str.casefold
+    )
+    # The squads of the series are still fetched for the teams it found.
+    assert series.attributes["squads"][TEAM_ID]["players"]
+
+
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_series_teams_stay_within_their_series(
+    hass: HomeAssistant, mock_api, freezer
+) -> None:
+    """Only the matches of the series itself count, not the rest of the calendar."""
+    # Between two friendlies of series FRN_889, before the competition starts.
+    freezer.move_to("2026-08-27 12:00:00+02:00")
+    mock_api["rankings"].return_value = None
+    await _setup(hass)
+
+    series = _state(hass, f"{DOMAIN}_upcoming_series_{TEAM_ID}")
+    assert series.attributes["id"] == "FRN_889"
+    # The three FRN_889 friendlies, not the FRN_79 one or the competition.
+    assert {team["id"] for team in series.attributes["teams"]} == {
+        TEAM_ID,
+        "383264",
+        "377074",
+        "381916",
+    }
+
+
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_rankings_keep_last_value_and_option_off(
     hass: HomeAssistant, mock_api, freezer
 ) -> None:

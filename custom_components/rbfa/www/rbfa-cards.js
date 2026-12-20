@@ -40,6 +40,7 @@ const I18N = {
     upcoming: "Volgende wedstrijd", lastmatch: "Laatste wedstrijd",
     ranking: "Klassement", fairplay: "Fairplay", next: "Volgende", we: "Wij",
     no_ranking: "Geen klassement beschikbaar", no_points: "Geen officiële stand in deze reeks",
+    not_started: "Reeks nog niet gestart: nog geen stand",
     team: "Ploeg", played: "M", won: "W", drawn: "G", lost: "V", goals: "Doelp.",
     diff: "+/-", points: "Ptn", res_w: "W", res_d: "G", res_l: "V",
     not_found: "Geen RBFA-sensoren gevonden. Schakel de sensoren van de ploeg in.",
@@ -56,6 +57,7 @@ const I18N = {
     upcoming: "Prochain match", lastmatch: "Dernier match",
     ranking: "Classement", fairplay: "Fair-play", next: "Prochain", we: "Nous",
     no_ranking: "Aucun classement disponible", no_points: "Pas de classement officiel dans cette série",
+    not_started: "Série pas encore commencée : pas encore de classement",
     team: "Équipe", played: "J", won: "G", drawn: "N", lost: "P", goals: "Buts",
     diff: "+/-", points: "Pts", res_w: "V", res_d: "N", res_l: "D",
     not_found: "Aucun capteur RBFA trouvé. Activez les capteurs de l'équipe.",
@@ -72,6 +74,7 @@ const I18N = {
     upcoming: "Next match", lastmatch: "Last match",
     ranking: "Standings", fairplay: "Fair play", next: "Next", we: "Us",
     no_ranking: "No standings available", no_points: "No official standings in this series",
+    not_started: "Series has not started yet: no standings",
     team: "Team", played: "P", won: "W", drawn: "D", lost: "L", goals: "Goals",
     diff: "+/-", points: "Pts", res_w: "W", res_d: "D", res_l: "L",
     not_found: "No RBFA sensors found. Enable the sensors of the team.",
@@ -664,15 +667,17 @@ class RbfaRankingCard extends RbfaBase {
     return [entity?.last_updated, next.hometeam?.last_updated, next.awayteam?.last_updated, this._lang, this._selected].join("|");
   }
 
-  // Both the rankings sensor ("series") and the old series sensor ("ranking").
+  // Both the rankings sensor ("series") and the old series sensor, which
+  // carries "ranking", or "teams" while the series has no ranking yet.
   _seriesList(entity) {
     const a = entity.attributes;
     if (Array.isArray(a.series)) return a.series;
-    if (Array.isArray(a.ranking)) {
+    const teams = Array.isArray(a.ranking) ? a.ranking : a.teams;
+    if (Array.isArray(teams)) {
       return [{
         seriesId: a.id || entity.entity_id,
         name: entity.state,
-        ranking: a.ranking.map((r) => ({
+        ranking: teams.map((r) => ({
           teamId: r.id, name: r.team, position: r.position, logo: r.logo,
           matchesPlayed: r.matches, fairplayPercentage: r.fairplay,
         })),
@@ -716,6 +721,7 @@ class RbfaRankingCard extends RbfaBase {
     const rows = [...(series.ranking || [])].sort((a, b) => (a.position ?? 99) - (b.position ?? 99));
     const hasPoints = rows.some((r) => r.points != null);
     const hasFairplay = rows.some((r) => r.fairplayPercentage != null);
+    const ranked = rows.some((r) => r.position != null);
     let view = c.view;
     if (view === "auto") view = hasPoints ? "standings" : hasFairplay ? "both" : "standings";
 
@@ -724,7 +730,7 @@ class RbfaRankingCard extends RbfaBase {
 
     let out = "";
     if (view === "standings" || view === "both") {
-      if (!hasPoints) out += `<div class="note">${esc(this._t("no_points"))}</div>`;
+      if (!hasPoints) out += `<div class="note">${esc(this._t(ranked ? "no_points" : "not_started"))}</div>`;
       out += this._standings(this._window(rows, own, c.max_rows), own, nextId, hasPoints);
     }
     if ((view === "fairplay" || view === "both") && hasFairplay) {
@@ -939,7 +945,8 @@ function staffIcon(fn) {
 
 // Teams of one RBFA team's world, keyed by team id: the own team from the
 // Players/Staff sensors, the others from the squads on the Series sensor.
-// Names, logos and positions come from the rankings.
+// Names, logos and positions come from the rankings, or from the teams of a
+// series that has none yet.
 function squadTeams(hass, baseid) {
   const teams = new Map();
   const team = (id) => {
@@ -964,7 +971,7 @@ function squadTeams(hass, baseid) {
       }
     }
     if (a.field === "series") {
-      for (const r of a.ranking || []) {
+      for (const r of a.ranking || a.teams || []) {
         const t = team(r.id);
         t.name ??= r.team; t.logo ??= r.logo; t.position ??= r.position; t.played ??= r.matches;
       }
