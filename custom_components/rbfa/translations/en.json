@@ -33,14 +33,20 @@
   },
   "entity": {
     "sensor": {
-      "hometeam": {
-        "name": "Home team"
+      "hometeam_upcoming": {
+        "name": "Home team (next match)"
       },
-      "awayteam": {
-        "name": "Away team"
+      "hometeam_lastmatch": {
+        "name": "Home team (last match)"
       },
-      "location": {
-        "name": "Location",
+      "awayteam_upcoming": {
+        "name": "Away team (next match)"
+      },
+      "awayteam_lastmatch": {
+        "name": "Away team (last match)"
+      },
+      "location_upcoming": {
+        "name": "Location (next match)",
         "state_attributes": {
           "latitude": {
             "name": "Latitude"
@@ -50,28 +56,70 @@
           }
         }
       },
-      "starttime": {
-        "name": "Start time"
+      "location_lastmatch": {
+        "name": "Location (last match)",
+        "state_attributes": {
+          "latitude": {
+            "name": "Latitude"
+          },
+          "longitude": {
+            "name": "Longitude"
+          }
+        }
       },
-      "endtime": {
-        "name": "Finish time"
+      "starttime_upcoming": {
+        "name": "Start time (next match)"
       },
-      "series": {
-        "name": "Series",
+      "starttime_lastmatch": {
+        "name": "Start time (last match)"
+      },
+      "endtime_upcoming": {
+        "name": "Finish time (next match)"
+      },
+      "endtime_lastmatch": {
+        "name": "Finish time (last match)"
+      },
+      "series_upcoming": {
+        "name": "Series (next match)",
         "state_attributes": {
           "id": {
             "name": "Series ID"
           }
         }
       },
-      "referee": {
-        "name": "Referee"
+      "series_lastmatch": {
+        "name": "Series (last match)",
+        "state_attributes": {
+          "id": {
+            "name": "Series ID"
+          }
+        }
       },
-      "matchid": {
-        "name": "Match ID"
+      "referee_upcoming": {
+        "name": "Referee (next match)"
       },
-      "state": {
-        "name": "Status",
+      "referee_lastmatch": {
+        "name": "Referee (last match)"
+      },
+      "matchid_upcoming": {
+        "name": "Match ID (next match)"
+      },
+      "matchid_lastmatch": {
+        "name": "Match ID (last match)"
+      },
+      "state_upcoming": {
+        "name": "Status (next match)",
+        "state": {
+          "planned": "Planned",
+          "finished": "Finished",
+          "postponed": "Postponed",
+          "forfeitbyoneteam": "Forfeit by one team",
+          "forfeitnopassportsbyoneteam": "Forfeit: incomplete/absent team",
+          "generalforfeit": "General forfeit"
+        }
+      },
+      "state_lastmatch": {
+        "name": "Status (last match)",
         "state": {
           "planned": "Planned",
           "finished": "Finished",

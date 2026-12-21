@@ -281,7 +281,7 @@ triggers:
 Elke ploeg is een apparaat met een kalender, twee reeksen wedstrijdsensoren (**eerstvolgende**
 en **laatste** wedstrijd), een sensor *Rangschikkingen* en de sensoren *Spelers* en *Staf*. Entiteit-ID's volgen de taal van
 Home Assistant en beginnen met de naam van het apparaat, bijvoorbeeld
-`sensor.eendracht_mechelen_a_d_maas_u10_a_thuis`.
+`sensor.eendracht_mechelen_a_d_maas_u10_a_thuis_volgende_wedstrijd`.
 
 | Sensor | Status | Extra attributen |
 |---|---|---|
@@ -298,7 +298,8 @@ Home Assistant en beginnen met de naam van het apparaat, bijvoorbeeld
 | Kalender | `on` tijdens een wedstrijd | elke wedstrijd van het seizoen als afspraak |
 
 Alle sensoren behalve Rangschikkingen, Spelers en Staf bestaan in een versie voor de
-eerstvolgende en voor de laatste wedstrijd. Elke wedstrijdsensor heeft ook `baseid` (je ploegnummer), `tag` (`upcoming` of `lastmatch`),
+eerstvolgende en voor de laatste wedstrijd, en elke sensor noemt zijn wedstrijd:
+*Reeks (volgende wedstrijd)* en *Reeks (vorige wedstrijd)*. Elke wedstrijdsensor heeft ook `baseid` (je ploegnummer), `tag` (`upcoming` of `lastmatch`),
 `field` (welke sensor het is) en `team` (ploegnaam). Daarmee vinden de kaarten elkaar.
 
 <details>

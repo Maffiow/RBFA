@@ -274,7 +274,7 @@ triggers:
 
 Each team is a device with a calendar, two sets of match sensors (**upcoming** and **last**
 match), a *Rankings* sensor and *Players* and *Staff* sensors. Entity IDs follow your Home Assistant language and start with
-the device name, for example `sensor.eendracht_mechelen_a_d_maas_u10_a_home_team`.
+the device name, for example `sensor.eendracht_mechelen_a_d_maas_u10_a_home_team_next_match`.
 
 | Sensor | State | Extra attributes |
 |---|---|---|
@@ -290,7 +290,8 @@ the device name, for example `sensor.eendracht_mechelen_a_d_maas_u10_a_home_team
 | Staff | Number of staff members | `staff`: name and function (T1, T2, team delegate, ...) |
 | Calendar | `on` during a match | every match of the season as an event |
 
-All sensors except Rankings, Players and Staff come in an upcoming and a last version.
+All sensors except Rankings, Players and Staff come in an upcoming and a last version,
+and each one names its match: *Series (next match)* and *Series (last match)*.
 Every match sensor also has `baseid` (your team number), `tag` (`upcoming` or `lastmatch`),
 `field` (which sensor this is) and `team` (team name). The cards use these to find each other.
 

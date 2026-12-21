@@ -33,14 +33,20 @@
   },
   "entity": {
     "sensor": {
-      "hometeam": {
-        "name": "Equipa da casa"
+      "hometeam_upcoming": {
+        "name": "Equipa da casa (próximo jogo)"
       },
-      "awayteam": {
-        "name": "Equipa visitante"
+      "hometeam_lastmatch": {
+        "name": "Equipa da casa (último jogo)"
       },
-      "location": {
-        "name": "Localização",
+      "awayteam_upcoming": {
+        "name": "Equipa visitante (próximo jogo)"
+      },
+      "awayteam_lastmatch": {
+        "name": "Equipa visitante (último jogo)"
+      },
+      "location_upcoming": {
+        "name": "Localização (próximo jogo)",
         "state_attributes": {
           "latitude": {
             "name": "Latitude"
@@ -50,28 +56,70 @@
           }
         }
       },
-      "starttime": {
-        "name": "Hora de início"
+      "location_lastmatch": {
+        "name": "Localização (último jogo)",
+        "state_attributes": {
+          "latitude": {
+            "name": "Latitude"
+          },
+          "longitude": {
+            "name": "Longitude"
+          }
+        }
       },
-      "endtime": {
-        "name": "Hora de fim"
+      "starttime_upcoming": {
+        "name": "Hora de início (próximo jogo)"
       },
-      "series": {
-        "name": "Série",
+      "starttime_lastmatch": {
+        "name": "Hora de início (último jogo)"
+      },
+      "endtime_upcoming": {
+        "name": "Hora de fim (próximo jogo)"
+      },
+      "endtime_lastmatch": {
+        "name": "Hora de fim (último jogo)"
+      },
+      "series_upcoming": {
+        "name": "Série (próximo jogo)",
         "state_attributes": {
           "id": {
             "name": "ID da série"
           }
         }
       },
-      "referee": {
-        "name": "Árbitro"
+      "series_lastmatch": {
+        "name": "Série (último jogo)",
+        "state_attributes": {
+          "id": {
+            "name": "ID da série"
+          }
+        }
       },
-      "matchid": {
-        "name": "ID do jogo"
+      "referee_upcoming": {
+        "name": "Árbitro (próximo jogo)"
       },
-      "state": {
-        "name": "Estado",
+      "referee_lastmatch": {
+        "name": "Árbitro (último jogo)"
+      },
+      "matchid_upcoming": {
+        "name": "ID do jogo (próximo jogo)"
+      },
+      "matchid_lastmatch": {
+        "name": "ID do jogo (último jogo)"
+      },
+      "state_upcoming": {
+        "name": "Estado (próximo jogo)",
+        "state": {
+          "planned": "Agendado",
+          "finished": "Terminado",
+          "postponed": "Adiado",
+          "forfeitbyoneteam": "Falta de comparência de uma equipa",
+          "forfeitnopassportsbyoneteam": "Falta de comparência: equipa incompleta/ausente",
+          "generalforfeit": "Falta de comparência geral"
+        }
+      },
+      "state_lastmatch": {
+        "name": "Estado (último jogo)",
         "state": {
           "planned": "Agendado",
           "finished": "Terminado",

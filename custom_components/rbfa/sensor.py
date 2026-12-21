@@ -108,6 +108,11 @@ class RbfaSensor(RbfaEntity, SensorEntity):
         self.collection = collection
         self.team = coordinator.team
         self._attr_unique_id = f"{DOMAIN}_{collection}_{description.key}_{self.team}"
+        # Every field exists twice, for the upcoming and for the last match.
+        # Each half has its own name, so a dashboard never shows two entities
+        # called "Series"; the unique ID, and with it the entity ID of an
+        # existing installation, stays as it was.
+        self._attr_translation_key = f"{description.translation_key}_{collection}"
 
     @property
     def _match(self) -> dict | None:

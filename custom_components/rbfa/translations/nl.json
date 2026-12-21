@@ -48,8 +48,8 @@
   },
   "entity": {
     "sensor": {
-      "hometeam": {
-        "name": "Thuis",
+      "hometeam_upcoming": {
+        "name": "Thuis (volgende wedstrijd)",
         "state_attributes": {
           "team": {
             "name": "Elftal"
@@ -84,8 +84,44 @@
           }
         }
       },
-      "awayteam": {
-        "name": "Uit",
+      "hometeam_lastmatch": {
+        "name": "Thuis (vorige wedstrijd)",
+        "state_attributes": {
+          "team": {
+            "name": "Elftal"
+          },
+          "starttime": {
+            "name": "Start"
+          },
+          "endtime": {
+            "name": "Eind"
+          },
+          "id": {
+            "name": "Team ID"
+          },
+          "goals": {
+            "name": "Doelpunten"
+          },
+          "penalties": {
+            "name": "Strafschoppen"
+          },
+          "position": {
+            "name": "Positie"
+          },
+          "tag": {
+            "name": "Planning",
+            "state": {
+              "upcoming": "Eerstvolgende wedstrijd",
+              "lastmatch": "Laatste wedstrijd"
+            }
+          },
+          "baseid": {
+            "name": "Geconfigureerd elftal"
+          }
+        }
+      },
+      "awayteam_upcoming": {
+        "name": "Uit (volgende wedstrijd)",
         "state_attributes": {
           "team": {
             "name": "Elftal"
@@ -117,8 +153,41 @@
           }
         }
       },
-      "location": {
-        "name": "Locatie",
+      "awayteam_lastmatch": {
+        "name": "Uit (vorige wedstrijd)",
+        "state_attributes": {
+          "team": {
+            "name": "Elftal"
+          },
+          "goals": {
+            "name": "Doelpunten"
+          },
+          "penalties": {
+            "name": "Strafschoppen"
+          },
+          "date": {
+            "name": "Datum"
+          },
+          "id": {
+            "name": "Team ID"
+          },
+          "position": {
+            "name": "Positie"
+          },
+          "tag": {
+            "name": "Planning",
+            "state": {
+              "upcoming": "Eerstvolgende wedstrijd",
+              "lastmatch": "Laatste wedstrijd"
+            }
+          },
+          "baseid": {
+            "name": "Geconfigureerd elftal"
+          }
+        }
+      },
+      "location_upcoming": {
+        "name": "Locatie (volgende wedstrijd)",
         "state_attributes": {
           "tag": {
             "name": "Planning",
@@ -138,8 +207,29 @@
           }
         }
       },
-      "referee": {
-        "name": "Scheidsrechter",
+      "location_lastmatch": {
+        "name": "Locatie (vorige wedstrijd)",
+        "state_attributes": {
+          "tag": {
+            "name": "Planning",
+            "state": {
+              "upcoming": "Eerstvolgende wedstrijd",
+              "lastmatch": "Laatste wedstrijd"
+            }
+          },
+          "baseid": {
+            "name": "Geconfigureerd elftal"
+          },
+          "latitude": {
+            "name": "Breedtegraad"
+          },
+          "longitude": {
+            "name": "Lengtegraad"
+          }
+        }
+      },
+      "referee_upcoming": {
+        "name": "Scheidsrechter (volgende wedstrijd)",
         "state_attributes": {
           "team": {
             "name": "Elftal"
@@ -162,8 +252,8 @@
           }
         }
       },
-      "starttime": {
-        "name": "Start",
+      "referee_lastmatch": {
+        "name": "Scheidsrechter (vorige wedstrijd)",
         "state_attributes": {
           "team": {
             "name": "Elftal"
@@ -186,8 +276,8 @@
           }
         }
       },
-      "endtime": {
-        "name": "Eind",
+      "starttime_upcoming": {
+        "name": "Start (volgende wedstrijd)",
         "state_attributes": {
           "team": {
             "name": "Elftal"
@@ -210,8 +300,8 @@
           }
         }
       },
-      "matchid": {
-        "name": "Wedstrijd ID",
+      "starttime_lastmatch": {
+        "name": "Start (vorige wedstrijd)",
         "state_attributes": {
           "team": {
             "name": "Elftal"
@@ -234,8 +324,104 @@
           }
         }
       },
-      "series": {
-        "name": "Reeks",
+      "endtime_upcoming": {
+        "name": "Eind (volgende wedstrijd)",
+        "state_attributes": {
+          "team": {
+            "name": "Elftal"
+          },
+          "date": {
+            "name": "Datum"
+          },
+          "id": {
+            "name": "Team ID"
+          },
+          "tag": {
+            "name": "Planning",
+            "state": {
+              "upcoming": "Eerstvolgende wedstrijd",
+              "lastmatch": "Laatste wedstrijd"
+            }
+          },
+          "baseid": {
+            "name": "Geconfigureerd elftal"
+          }
+        }
+      },
+      "endtime_lastmatch": {
+        "name": "Eind (vorige wedstrijd)",
+        "state_attributes": {
+          "team": {
+            "name": "Elftal"
+          },
+          "date": {
+            "name": "Datum"
+          },
+          "id": {
+            "name": "Team ID"
+          },
+          "tag": {
+            "name": "Planning",
+            "state": {
+              "upcoming": "Eerstvolgende wedstrijd",
+              "lastmatch": "Laatste wedstrijd"
+            }
+          },
+          "baseid": {
+            "name": "Geconfigureerd elftal"
+          }
+        }
+      },
+      "matchid_upcoming": {
+        "name": "Wedstrijd ID (volgende wedstrijd)",
+        "state_attributes": {
+          "team": {
+            "name": "Elftal"
+          },
+          "date": {
+            "name": "Datum"
+          },
+          "id": {
+            "name": "Team ID"
+          },
+          "tag": {
+            "name": "Planning",
+            "state": {
+              "upcoming": "Eerstvolgende wedstrijd",
+              "lastmatch": "Laatste wedstrijd"
+            }
+          },
+          "baseid": {
+            "name": "Geconfigureerd elftal"
+          }
+        }
+      },
+      "matchid_lastmatch": {
+        "name": "Wedstrijd ID (vorige wedstrijd)",
+        "state_attributes": {
+          "team": {
+            "name": "Elftal"
+          },
+          "date": {
+            "name": "Datum"
+          },
+          "id": {
+            "name": "Team ID"
+          },
+          "tag": {
+            "name": "Planning",
+            "state": {
+              "upcoming": "Eerstvolgende wedstrijd",
+              "lastmatch": "Laatste wedstrijd"
+            }
+          },
+          "baseid": {
+            "name": "Geconfigureerd elftal"
+          }
+        }
+      },
+      "series_upcoming": {
+        "name": "Reeks (volgende wedstrijd)",
         "state_attributes": {
           "team": {
             "name": "Elftal"
@@ -261,8 +447,46 @@
           }
         }
       },
-      "state": {
-        "name": "Status",
+      "series_lastmatch": {
+        "name": "Reeks (vorige wedstrijd)",
+        "state_attributes": {
+          "team": {
+            "name": "Elftal"
+          },
+          "date": {
+            "name": "Datum"
+          },
+          "id": {
+            "name": "Team ID"
+          },
+          "ranking": {
+            "name": "Rangschikking"
+          },
+          "tag": {
+            "name": "Planning",
+            "state": {
+              "upcoming": "Eerstvolgende wedstrijd",
+              "lastmatch": "Laatste wedstrijd"
+            }
+          },
+          "baseid": {
+            "name": "Geconfigureerd elftal"
+          }
+        }
+      },
+      "state_upcoming": {
+        "name": "Status (volgende wedstrijd)",
+        "state": {
+          "planned": "Gepland",
+          "finished": "Afgelopen",
+          "postponed": "Uitgesteld",
+          "forfeitbyoneteam": "Forfait door één ploeg",
+          "forfeitnopassportsbyoneteam": "Forfait onvolledige/afwezige ploeg",
+          "generalforfeit": "Algemeen forfait"
+        }
+      },
+      "state_lastmatch": {
+        "name": "Status (vorige wedstrijd)",
         "state": {
           "planned": "Gepland",
           "finished": "Afgelopen",

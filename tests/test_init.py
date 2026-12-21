@@ -114,6 +114,19 @@ async def test_setup_and_sensors(
 
 
 @pytest.mark.usefixtures("enable_all_entities")
+async def test_each_half_names_its_match(hass: HomeAssistant, mock_api, freezer) -> None:
+    """Every field exists twice, and the names say which match each one is."""
+    freezer.move_to(NOW)
+    await _setup(hass)
+    for key in ("hometeam", "awayteam", "location", "starttime", "endtime",
+                "series", "referee", "state", "matchid"):
+        upcoming = _state(hass, f"{DOMAIN}_upcoming_{key}_{TEAM_ID}")
+        lastmatch = _state(hass, f"{DOMAIN}_lastmatch_{key}_{TEAM_ID}")
+        assert "(next match)" in upcoming.attributes["friendly_name"]
+        assert "(last match)" in lastmatch.attributes["friendly_name"]
+
+
+@pytest.mark.usefixtures("enable_all_entities")
 async def test_rankings_sensor(hass: HomeAssistant, mock_api, freezer) -> None:
     """Every publicly ranked series of the team, with its general ranking."""
     freezer.move_to(NOW)

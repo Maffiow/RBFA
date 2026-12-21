@@ -48,8 +48,8 @@
   },
   "entity": {
     "sensor": {
-      "hometeam": {
-        "name": "Thuis",
+      "hometeam_upcoming": {
+        "name": "Domicile (prochain match)",
         "state_attributes": {
           "team": {
             "name": "Équipe"
@@ -81,8 +81,41 @@
           }
         }
       },
-      "awayteam": {
-        "name": "Uit",
+      "hometeam_lastmatch": {
+        "name": "Domicile (dernier match)",
+        "state_attributes": {
+          "team": {
+            "name": "Équipe"
+          },
+          "starttime": {
+            "name": "Début du match"
+          },
+          "endtime": {
+            "name": "Fin du match"
+          },
+          "id": {
+            "name": "Identité de l'équipe"
+          },
+          "tag": {
+            "name": "Étiquette",
+            "state": {
+              "upcoming": "Match à venir",
+              "lastmatch": "Dernier match"
+            }
+          },
+          "goals": {
+            "name": "Buts"
+          },
+          "penalties": {
+            "name": "Pénalités"
+          },
+          "position": {
+            "name": "Position"
+          }
+        }
+      },
+      "awayteam_upcoming": {
+        "name": "Extérieur (prochain match)",
         "state_attributes": {
           "team": {
             "name": "Équipe"
@@ -94,7 +127,7 @@
             "name": "Pénalités"
           },
           "date": {
-            "name": "Datum"
+            "name": "Date"
           },
           "id": {
             "name": "Identité de l'équipe"
@@ -104,17 +137,40 @@
           }
         }
       },
-      "location": {
-        "name": "Site",
+      "awayteam_lastmatch": {
+        "name": "Extérieur (dernier match)",
         "state_attributes": {
           "team": {
-            "name": "Elftal"
+            "name": "Équipe"
+          },
+          "goals": {
+            "name": "Buts"
+          },
+          "penalties": {
+            "name": "Pénalités"
           },
           "date": {
-            "name": "Datum"
+            "name": "Date"
           },
           "id": {
-            "name": "Team ID"
+            "name": "Identité de l'équipe"
+          },
+          "position": {
+            "name": "Position"
+          }
+        }
+      },
+      "location_upcoming": {
+        "name": "Site (prochain match)",
+        "state_attributes": {
+          "team": {
+            "name": "Équipe"
+          },
+          "date": {
+            "name": "Date"
+          },
+          "id": {
+            "name": "Identité de l'équipe"
           },
           "latitude": {
             "name": "Latitude"
@@ -124,81 +180,185 @@
           }
         }
       },
-      "referee": {
-        "name": "Arbitre",
+      "location_lastmatch": {
+        "name": "Site (dernier match)",
         "state_attributes": {
           "team": {
-            "name": "Elftal"
+            "name": "Équipe"
           },
           "date": {
-            "name": "Datum"
+            "name": "Date"
           },
           "id": {
-            "name": "Team ID"
+            "name": "Identité de l'équipe"
+          },
+          "latitude": {
+            "name": "Latitude"
+          },
+          "longitude": {
+            "name": "Longitude"
           }
         }
       },
-      "starttime": {
-        "name": "Start",
+      "referee_upcoming": {
+        "name": "Arbitre (prochain match)",
         "state_attributes": {
           "team": {
-            "name": "Elftal"
+            "name": "Équipe"
           },
           "date": {
-            "name": "Datum"
+            "name": "Date"
           },
           "id": {
-            "name": "Team ID"
+            "name": "Identité de l'équipe"
           }
         }
       },
-      "endtime": {
-        "name": "Eind",
+      "referee_lastmatch": {
+        "name": "Arbitre (dernier match)",
         "state_attributes": {
           "team": {
-            "name": "Elftal"
+            "name": "Équipe"
           },
           "date": {
-            "name": "Datum"
+            "name": "Date"
           },
           "id": {
-            "name": "Team ID"
+            "name": "Identité de l'équipe"
           }
         }
       },
-      "matchid": {
-        "name": "Wedstrijd ID",
+      "starttime_upcoming": {
+        "name": "Début (prochain match)",
         "state_attributes": {
           "team": {
-            "name": "Elftal"
+            "name": "Équipe"
           },
           "date": {
-            "name": "Datum"
+            "name": "Date"
           },
           "id": {
-            "name": "Team ID"
+            "name": "Identité de l'équipe"
           }
         }
       },
-      "series": {
-        "name": "Reeks",
+      "starttime_lastmatch": {
+        "name": "Début (dernier match)",
         "state_attributes": {
           "team": {
-            "name": "Elftal"
+            "name": "Équipe"
           },
           "date": {
-            "name": "Datum"
+            "name": "Date"
           },
           "id": {
-            "name": "Team ID"
+            "name": "Identité de l'équipe"
+          }
+        }
+      },
+      "endtime_upcoming": {
+        "name": "Fin (prochain match)",
+        "state_attributes": {
+          "team": {
+            "name": "Équipe"
+          },
+          "date": {
+            "name": "Date"
+          },
+          "id": {
+            "name": "Identité de l'équipe"
+          }
+        }
+      },
+      "endtime_lastmatch": {
+        "name": "Fin (dernier match)",
+        "state_attributes": {
+          "team": {
+            "name": "Équipe"
+          },
+          "date": {
+            "name": "Date"
+          },
+          "id": {
+            "name": "Identité de l'équipe"
+          }
+        }
+      },
+      "matchid_upcoming": {
+        "name": "ID du match (prochain match)",
+        "state_attributes": {
+          "team": {
+            "name": "Équipe"
+          },
+          "date": {
+            "name": "Date"
+          },
+          "id": {
+            "name": "Identité de l'équipe"
+          }
+        }
+      },
+      "matchid_lastmatch": {
+        "name": "ID du match (dernier match)",
+        "state_attributes": {
+          "team": {
+            "name": "Équipe"
+          },
+          "date": {
+            "name": "Date"
+          },
+          "id": {
+            "name": "Identité de l'équipe"
+          }
+        }
+      },
+      "series_upcoming": {
+        "name": "Série (prochain match)",
+        "state_attributes": {
+          "team": {
+            "name": "Équipe"
+          },
+          "date": {
+            "name": "Date"
+          },
+          "id": {
+            "name": "Identité de l'équipe"
           },
           "ranking": {
             "name": "Classement"
           }
         }
       },
-      "state": {
-        "name": "Statut",
+      "series_lastmatch": {
+        "name": "Série (dernier match)",
+        "state_attributes": {
+          "team": {
+            "name": "Équipe"
+          },
+          "date": {
+            "name": "Date"
+          },
+          "id": {
+            "name": "Identité de l'équipe"
+          },
+          "ranking": {
+            "name": "Classement"
+          }
+        }
+      },
+      "state_upcoming": {
+        "name": "Statut (prochain match)",
+        "state": {
+          "planned": "Prévu",
+          "finished": "Terminé",
+          "postponed": "Reporté",
+          "forfeitbyoneteam": "Forfait d'une équipe",
+          "forfeitnopassportsbyoneteam": "Forfait : équipe incomplète/absente",
+          "generalforfeit": "Forfait général"
+        }
+      },
+      "state_lastmatch": {
+        "name": "Statut (dernier match)",
         "state": {
           "planned": "Prévu",
           "finished": "Terminé",

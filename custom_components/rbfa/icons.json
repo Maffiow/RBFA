@@ -6,19 +6,34 @@
       }
     },
     "sensor": {
-      "location": {
+      "location_upcoming": {
         "default": "mdi:soccer-field"
       },
-      "series": {
+      "location_lastmatch": {
+        "default": "mdi:soccer-field"
+      },
+      "series_upcoming": {
         "default": "mdi:table-row"
       },
-      "referee": {
+      "series_lastmatch": {
+        "default": "mdi:table-row"
+      },
+      "referee_upcoming": {
         "default": "mdi:whistle"
       },
-      "matchid": {
+      "referee_lastmatch": {
+        "default": "mdi:whistle"
+      },
+      "matchid_upcoming": {
         "default": "mdi:soccer"
       },
-      "state": {
+      "matchid_lastmatch": {
+        "default": "mdi:soccer"
+      },
+      "state_upcoming": {
+        "default": "mdi:list-status"
+      },
+      "state_lastmatch": {
         "default": "mdi:list-status"
       },
       "rankings": {
